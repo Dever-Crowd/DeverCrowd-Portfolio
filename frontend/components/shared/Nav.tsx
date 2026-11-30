@@ -71,7 +71,7 @@ const Nav = () => {
       <nav
         dir="ltr"
         aria-label="Main navigation"
-        className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-5xl backdrop-blur-xl rounded-4xl border border-primary/30 transition-all duration-300"
+        className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-5xl backdrop-blur-xl rounded-xl border border-primary/30 transition-all duration-300 "
         style={{
           background: "color-mix(in srgb, var(--background) 70%, transparent)",
           overflow: "visible",
@@ -87,7 +87,7 @@ const Nav = () => {
                 alt="DeverCrowd Logo"
                 width={50}
                 height={50}
-                className="rounded-2xl object-cover"
+                className="rounded-2xl "
                 priority
               />
             </Link>
