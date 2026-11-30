@@ -1,10 +1,9 @@
+
 const redis = require("redis");
 
 const client = redis.createClient({
-  url: process.env.REDIS_URL,
+  url: process.env.REDIS_URL || "redis://127.0.0.1:6379",
   socket: {
-    tls: true,
-    rejectUnauthorized: false,
     reconnectStrategy: (retries) => {
       if (retries > 3) {
         console.warn("Redis: max retries reached, giving up");

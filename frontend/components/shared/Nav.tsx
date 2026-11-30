@@ -83,7 +83,7 @@ const Nav = () => {
           <div className="relative">
             <Link href="/" className="flex items-center gap-2 " aria-label="DeverCrowd home">
               <Image
-                src="/dclogo.png"
+                src="/logo.png"
                 alt="DeverCrowd Logo"
                 width={50}
                 height={50}
