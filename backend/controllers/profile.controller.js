@@ -3,6 +3,7 @@ const sortTasks = require("../utils/SortingTasks");
 const httpResponse = require("../utils/httpResponse");
 const asyncWrapper = require("../middlewares/asyncWrapper");
 const Admin = require("../models/admin.schema");
+const { blacklistJWT } = require("../utils/JWThandler");
 
 const getAllProfiles = asyncWrapper(async (req, res, next) => {
   const limit = req.query.limit || 100;
@@ -71,8 +72,7 @@ const deleteProfile = asyncWrapper(async (req, res, next) => {
   const id = req.params.id;
   console.log(id);
 
-  const profile = await Admin.findByIdAndDelete(id);
-
+  const profile = await Admin.findById(id);
   if (!profile) {
     return next(
       errorHandler.create(
@@ -81,6 +81,8 @@ const deleteProfile = asyncWrapper(async (req, res, next) => {
       ),
     );
   }
+  await blacklistJWT(profile.token);
+  await Admin.findByIdAndDelete(id);
   res.json({
     status: httpResponse.status.ok,
     message: "Profile deleted",

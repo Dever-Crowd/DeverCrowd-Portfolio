@@ -40,7 +40,7 @@ const adminSchema = mongoose.Schema({
   },
   pic:{
     type:String,
-    required: true,
+    default: null,
   }
 });
 
