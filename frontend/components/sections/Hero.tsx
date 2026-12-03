@@ -30,7 +30,11 @@ const containerVariants = {
 
 const itemVariants: Variants = {
   hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: ["easeOut"] } },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.5, ease: ["easeOut"] },
+  },
 };
 
 import { useTranslations } from "next-intl";
@@ -39,7 +43,7 @@ const MotionP = motion.create(P);
 
 const Hero = () => {
   const t = useTranslations("Hero");
-const { data: heroStats = DEFAULT_HERO_STATS } = useHeroStats();
+  const { data: heroStats = DEFAULT_HERO_STATS } = useHeroStats();
   const stats: Stat[] = [
     { to: heroStats.projects, label: "Projects" },
     { to: heroStats.customers, label: "Customers" },
@@ -78,50 +82,101 @@ const { data: heroStats = DEFAULT_HERO_STATS } = useHeroStats();
         <motion.h1
           variants={itemVariants}
           className="font-extrabold text-center leading-tight"
-          style={{ fontSize: "clamp(28px, 5vw, 52px)", color: "var(--foreground)" }}
+          style={{
+            fontSize: "clamp(28px, 5vw, 52px)",
+            color: "var(--foreground)",
+          }}
         >
           {t("title_start")}{" "}
-          <span style={{ background: "linear-gradient(135deg, var(--primary), var(--accent))", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
+          <span
+            style={{
+              background:
+                "linear-gradient(135deg, var(--primary), var(--accent))",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+            }}
+          >
             {t("highlight")}
           </span>{" "}
           {t("title_end")}
         </motion.h1>
 
-        <MotionP variant="muted" variants={itemVariants} className="text-center max-w-2xl">
+        <MotionP
+          variant="muted"
+          variants={itemVariants}
+          className="text-center max-w-2xl"
+        >
           {t("description")}
         </MotionP>
 
         <motion.div
           variants={itemVariants}
           className="w-full max-w-lg h-px"
-          style={{ background: "linear-gradient(90deg, transparent, var(--primary), var(--accent), transparent)" }}
+          style={{
+            background:
+              "linear-gradient(90deg, transparent, var(--primary), var(--accent), transparent)",
+          }}
         />
 
-        <motion.div variants={itemVariants} className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full max-w-lg">
+        <motion.div
+          variants={itemVariants}
+          className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full max-w-lg"
+        >
           {stats.map(({ to, label }) => (
             <div
               key={label}
               className="flex flex-col items-center justify-center gap-1 p-4 rounded-full transition-all duration-300 hover:-translate-y-1"
-              style={{ background: "var(--card)", border: "1px solid var(--border)" }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = "color-mix(in srgb, var(--primary) 50%, transparent)"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--border)"; }}
+              style={{
+                background: "var(--card)",
+                border: "1px solid var(--border)",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor =
+                  "color-mix(in srgb, var(--primary) 50%, transparent)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = "var(--border)";
+              }}
             >
               <div className="flex items-end gap-0.5 leading-none">
-                <CountUp from={0} to={to} duration={1.5} separator="," className="text-2xl sm:text-3xl font-bold text-primary" />
-                <span className="text-xs font-semibold mb-1 text-secondary">+</span>
+                <CountUp
+                  from={0}
+                  to={to}
+                  duration={1.5}
+                  separator=","
+                  className="text-2xl sm:text-3xl font-bold text-primary"
+                />
+                <span className="text-xs font-semibold mb-1 text-secondary">
+                  +
+                </span>
               </div>
-              <span className="text-[10px] uppercase tracking-widest text-muted-foreground">{t(`stats.${label}` as any) || label}</span>
+              <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                {t(`stats.${label}` as any) || label}
+              </span>
             </div>
           ))}
         </motion.div>
 
-        <motion.div variants={itemVariants} className="flex items-center gap-4 flex-wrap justify-center">
+        <motion.div
+          variants={itemVariants}
+          className="flex items-center gap-4 flex-wrap justify-center"
+        >
           <Link
             href="/contact"
             className="flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5"
-            style={{ background: "var(--primary)", color: "var(--primary-foreground)", boxShadow: "0 0 20px color-mix(in srgb, var(--primary) 35%, transparent)" }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = "var(--accent)"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = "var(--primary)"; }}
+            style={{
+              background: "var(--primary)",
+              color: "var(--primary-foreground)",
+              boxShadow:
+                "0 0 20px color-mix(in srgb, var(--primary) 35%, transparent)",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "var(--accent)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "var(--primary)";
+            }}
           >
             <FaEnvelope />
             {t("cta_primary")}
@@ -130,9 +185,19 @@ const { data: heroStats = DEFAULT_HERO_STATS } = useHeroStats();
           <Link
             href="/works"
             className="flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-medium transition-all duration-200"
-            style={{ border: "1px solid var(--border)", color: "var(--foreground)" }}
-            onMouseEnter={(e) => { e.currentTarget.style.borderColor = "color-mix(in srgb, var(--accent) 60%, transparent)"; e.currentTarget.style.color = "var(--accent)"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--border)"; e.currentTarget.style.color = "var(--foreground)"; }}
+            style={{
+              border: "1px solid var(--border)",
+              color: "var(--foreground)",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.borderColor =
+                "color-mix(in srgb, var(--accent) 60%, transparent)";
+              e.currentTarget.style.color = "var(--accent)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.borderColor = "var(--border)";
+              e.currentTarget.style.color = "var(--foreground)";
+            }}
           >
             <FaQuestionCircle />
             {t("cta_secondary")}

@@ -4,17 +4,29 @@ const Task = require("../models/task.schema");
 const httpResponse = require("../utils/httpResponse");
 const asyncWrapper = require("../middlewares/asyncWrapper");
 const Admin = require("../models/admin.schema");
+const { PRIVILEGED_ROLES } = require("../utils/rolePermissions");
 
-const getAllTasks = asyncWrapper(async (req, res, next) => {
+const ASSIGNEE_SELECT = "_id username nickname role pic";
+
+const getAllTasks = asyncWrapper(async (req, res) => {
   const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 100);
   const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
   const skip = limit * (page - 1);
-  const tasks = await Task.find().limit(limit).skip(skip).lean();
+
+  const isPrivileged = PRIVILEGED_ROLES.includes(req.user?.role);
+  const filter = isPrivileged ? {} : { assignedTo: req.user?.id };
+
+  const tasks = await Task.find(filter)
+    .sort({ createdAt: -1 })
+    .limit(limit)
+    .skip(skip)
+    .populate("assignedTo", ASSIGNEE_SELECT)
+    .lean();
 
   const sortedTasks = sortTasks(tasks);
   res.json({
     status: httpResponse.status.ok,
-    message: httpResponse.message.getAllTasks,
+    message: "Tasks fetched successfully.",
     data: { tasks: sortedTasks },
   });
 });
@@ -42,6 +54,39 @@ const updateTask = asyncWrapper(async (req, res, next) => {
     );
   }
 
+  const isPrivileged = PRIVILEGED_ROLES.includes(req.user?.role);
+  const isAssignee = (existingTask.assignedTo || []).some(
+    (uid) => String(uid) === String(req.user?.id)
+  );
+
+  if (!isPrivileged) {
+    if (!isAssignee) {
+      return next(
+        errorHandler.create(
+          httpResponse.message.unauthorized,
+          httpResponse.status.unauthorized
+        )
+      );
+    }
+    const hasRestrictedFields = [
+      title,
+      description,
+      deadline,
+      assignedTo,
+      references,
+      type,
+      priority,
+    ].some((v) => v !== undefined);
+    if (hasRestrictedFields) {
+      return next(
+        errorHandler.create(
+          httpResponse.message.unauthorized,
+          httpResponse.status.unauthorized
+        )
+      );
+    }
+  }
+
   const prevAssignees = (existingTask.assignedTo || []).map(String);
   const nextAssignees = Array.isArray(assignedTo)
     ? Array.from(new Set(assignedTo.map(String)))
@@ -64,7 +109,7 @@ const updateTask = asyncWrapper(async (req, res, next) => {
   const newtask = await Task.findByIdAndUpdate(id, updateFields, {
     new: true,
     runValidators: true,
-  });
+  }).populate("assignedTo", ASSIGNEE_SELECT);
 
   if (assignedTo !== undefined) {
     const prevSet = new Set(prevAssignees);
@@ -107,7 +152,7 @@ const updateTask = asyncWrapper(async (req, res, next) => {
   });
 });
 
-const createTask = asyncWrapper(async (req, res, next) => {
+const createTask = asyncWrapper(async (req, res) => {
   const {
     title,
     description,
@@ -141,7 +186,9 @@ const createTask = asyncWrapper(async (req, res, next) => {
     );
   }
 
-  res.json({
+  await newtask.populate("assignedTo", ASSIGNEE_SELECT);
+
+  res.status(201).json({
     status: httpResponse.status.created,
     message: httpResponse.message.createTask,
     data: { newtask },

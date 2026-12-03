@@ -141,7 +141,7 @@
 
   /* Borders & Inputs */
   --border: rgba(23, 33, 26, 0.14);
-  --input: rgba(23, 33, 26, 0.10);
+  --input: rgba(23, 33, 26, 0.1);
   --ring: #536e58;
 
   /* Charts — Sage monochrome palette */
@@ -158,7 +158,7 @@
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #e0e9e0;
   --sidebar-accent-foreground: #405a45;
-  --sidebar-border: rgba(23, 33, 26, 0.10);
+  --sidebar-border: rgba(23, 33, 26, 0.1);
   --sidebar-ring: #536e58;
 }
 
@@ -236,24 +236,54 @@
   }
   /* Nav animations */
   @keyframes menuSlideDown {
-    from { opacity: 0; transform: translateY(-24px); }
-    to   { opacity: 1; transform: translateY(0); }
+    from {
+      opacity: 0;
+      transform: translateY(-24px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
   @keyframes menuSlideUp {
-    from { opacity: 1; transform: translateY(0); }
-    to   { opacity: 0; transform: translateY(-24px); }
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-24px);
+    }
   }
   @keyframes linkFadeIn {
-    from { opacity: 0; transform: translateX(-10px); }
-    to   { opacity: 1; transform: translateX(0); }
+    from {
+      opacity: 0;
+      transform: translateX(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
   }
   @keyframes swingBulb {
-    0%, 100% { transform: rotate(-4deg); }
-    50%      { transform: rotate(4deg); }
+    0%,
+    100% {
+      transform: rotate(-4deg);
+    }
+    50% {
+      transform: rotate(4deg);
+    }
   }
-  .menu-enter   { animation: menuSlideDown 0.28s cubic-bezier(0.16,1,0.3,1) forwards; }
-  .menu-exit    { animation: menuSlideUp   0.28s cubic-bezier(0.4,0,1,1)    forwards; }
-  .link-fade-in { opacity: 0; animation: linkFadeIn 0.3s ease forwards; }
+  .menu-enter {
+    animation: menuSlideDown 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .menu-exit {
+    animation: menuSlideUp 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  .link-fade-in {
+    opacity: 0;
+    animation: linkFadeIn 0.3s ease forwards;
+  }
   .bulb-hang-wrap {
     display: flex;
     flex-direction: column;
@@ -264,33 +294,98 @@
   .bulb-wire {
     width: 1px;
     height: 20px;
-    background: linear-gradient(to bottom, rgba(168,188,168,0.6), rgba(168,188,168,0.15));
+    background: linear-gradient(
+      to bottom,
+      rgba(168, 188, 168, 0.6),
+      rgba(168, 188, 168, 0.15)
+    );
   }
-  .bulb-hang-wrap .bulb-toggle svg { transform: rotate(180deg); }
+  .bulb-hang-wrap .bulb-toggle svg {
+    transform: rotate(180deg);
+  }
 
   /* ThemeToggle */
-  .bulb-toggle { position: relative; display: flex; flex-direction: column; align-items: center; cursor: pointer; user-select: none; }
-  .bulb-svg { transition: filter 0.4s ease; }
-  .bulb-toggle.on .bulb-svg { filter: drop-shadow(0 0 10px #a8bca8) drop-shadow(0 0 24px #819a83); }
-  .bulb-toggle.on .bulb-glass { fill: #dce8dc; }
-  .bulb-toggle.off .bulb-glass { fill: #26352b; }
-  .bulb-toggle.on .bulb-filament { stroke: #819a83; }
-  .bulb-toggle.off .bulb-filament { stroke: #718c75; }
-  .bulb-toggle.on .bulb-shine { opacity: 0.6; }
-  .bulb-toggle.off .bulb-shine { opacity: 0; }
-  .bulb-toggle.on .bulb-glow { opacity: 1; }
-  .bulb-toggle.off .bulb-glow { opacity: 0; }
-  .bulb-toggle.on .bulb-rays { opacity: 1; }
-  .bulb-toggle.off .bulb-rays { opacity: 0; }
-  .bulb-glass { transition: fill 0.4s ease; }
-  .bulb-filament { transition: stroke 0.3s; }
-  .bulb-shine, .bulb-glow, .bulb-rays { transition: opacity 0.4s; }
-  .wire-live { stroke-dasharray: 80; stroke-dashoffset: 80; transition: stroke-dashoffset 0.5s ease; }
-  .bulb-toggle.on .wire-live { stroke-dashoffset: 0; stroke: #a8bca8; }
-  .spark { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #a8bca8; opacity: 0; }
+  .bulb-toggle {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  .bulb-svg {
+    transition: filter 0.4s ease;
+  }
+  .bulb-toggle.on .bulb-svg {
+    filter: drop-shadow(0 0 10px #a8bca8) drop-shadow(0 0 24px #819a83);
+  }
+  .bulb-toggle.on .bulb-glass {
+    fill: #dce8dc;
+  }
+  .bulb-toggle.off .bulb-glass {
+    fill: #26352b;
+  }
+  .bulb-toggle.on .bulb-filament {
+    stroke: #819a83;
+  }
+  .bulb-toggle.off .bulb-filament {
+    stroke: #718c75;
+  }
+  .bulb-toggle.on .bulb-shine {
+    opacity: 0.6;
+  }
+  .bulb-toggle.off .bulb-shine {
+    opacity: 0;
+  }
+  .bulb-toggle.on .bulb-glow {
+    opacity: 1;
+  }
+  .bulb-toggle.off .bulb-glow {
+    opacity: 0;
+  }
+  .bulb-toggle.on .bulb-rays {
+    opacity: 1;
+  }
+  .bulb-toggle.off .bulb-rays {
+    opacity: 0;
+  }
+  .bulb-glass {
+    transition: fill 0.4s ease;
+  }
+  .bulb-filament {
+    transition: stroke 0.3s;
+  }
+  .bulb-shine,
+  .bulb-glow,
+  .bulb-rays {
+    transition: opacity 0.4s;
+  }
+  .wire-live {
+    stroke-dasharray: 80;
+    stroke-dashoffset: 80;
+    transition: stroke-dashoffset 0.5s ease;
+  }
+  .bulb-toggle.on .wire-live {
+    stroke-dashoffset: 0;
+    stroke: #a8bca8;
+  }
+  .spark {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #a8bca8;
+    opacity: 0;
+  }
   @keyframes sparkfly {
-    0%   { opacity: 1; transform: translate(0,0) scale(1); }
-    100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(0); }
+    0% {
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(var(--sx), var(--sy)) scale(0);
+    }
   }
 }
 

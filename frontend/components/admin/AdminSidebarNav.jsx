@@ -8,7 +8,10 @@ import {
   Briefcase,
   Settings,
   Users,
+  UserCircle,
+  CheckSquare,
   MessageSquare,
+  MessagesSquare,
   Code2,
   LogOut,
   ExternalLink,
@@ -30,6 +33,9 @@ const navigation = [
   { name: "Pricing", href: "/admin/pricing", icon: Tags, match: "prefix" },
   { name: "Hero Stats", href: "/admin/stats", icon: BarChart3, match: "prefix" },
   { name: "Admins", href: "/admin/admins", icon: Users, match: "prefix" },
+  { name: "Tasks", href: "/admin/tasks", icon: CheckSquare, match: "prefix" },
+  { name: "Comments", href: "/admin/comments", icon: MessagesSquare, match: "prefix" },
+  { name: "Profile", href: "/admin/profile", icon: UserCircle, match: "prefix" },
   { name: "Messages", href: "/admin/messages", icon: MessageSquare, match: "prefix" },
 ];
 

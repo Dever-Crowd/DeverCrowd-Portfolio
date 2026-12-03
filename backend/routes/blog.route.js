@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const blogController = require("../controllers/blog.controller");
 const auth = require("../middlewares/auth");
-const roles = require("../utils/roles");
+const { PRIVILEGED_ROLES } = require("../utils/rolePermissions");
 const validateInputs = require("../middlewares/validateInputs");
 const validatorMiddleware = require("../middlewares/validatorMiddleware");
 const validator = require("../utils/validator");
@@ -13,7 +13,7 @@ router
   .get(auth.isauth, blogController.getAllBlogs)
   .post(
     auth.verifyToken,
-    auth.allowedTo(roles.ceo, roles.cto),
+    auth.allowedTo(...PRIVILEGED_ROLES),
     upload.single("featured_image"),
     validator.blogValidation,
     validateInputs,
@@ -28,7 +28,7 @@ router
   .get(auth.isauth, blogController.getSingleBlog)
   .patch(
     auth.verifyToken,
-    auth.allowedTo(roles.ceo, roles.cto),
+    auth.allowedTo(...PRIVILEGED_ROLES),
     upload.single("featured_image"),
     validator.blogValidation,
     validateInputs,
@@ -36,7 +36,7 @@ router
   )
   .delete(
     auth.verifyToken,
-    auth.allowedTo(roles.ceo, roles.cto),
+    auth.allowedTo(...PRIVILEGED_ROLES),
     blogController.deleteBlog
   );
 

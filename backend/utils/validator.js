@@ -1,5 +1,6 @@
 const { body } = require("express-validator");
 const sanitizeHtml = require("sanitize-html");
+const roles = require("./roles");
 
 const projectValidtor = () => [
   body("title")
@@ -148,6 +149,55 @@ const taskValidtor = () => [
     .withMessage("Priority is required")
     .isIn(["low", "medium", "high"])
     .withMessage("Priority must be one of: low, medium, high"),
+  body("assignedTo")
+    .optional()
+    .isArray()
+    .withMessage("assignedTo must be an array"),
+  body("assignedTo.*")
+    .optional()
+    .isMongoId()
+    .withMessage("Each assignee must be a valid admin ID"),
+];
+
+const updateTaskValidator = () => [
+  body("title")
+    .optional()
+    .isLength({ min: 3, max: 100 })
+    .withMessage("Title must be between 3 and 100 characters"),
+  body("description")
+    .optional()
+    .isLength({ min: 10 })
+    .withMessage("Description must be at least 10 characters"),
+  body("deadline")
+    .optional()
+    .isISO8601()
+    .withMessage("Invalid deadline format"),
+  body("status")
+    .optional()
+    .isIn(["completed", "InProgress", "pending", "review"])
+    .withMessage(
+      "Status must be one of: completed, InProgress, pending, review",
+    ),
+  body("references")
+    .optional()
+    .isLength({ min: 2 })
+    .withMessage("References must be at least 2 characters"),
+  body("type")
+    .optional()
+    .isLength({ min: 2 })
+    .withMessage("Type must be at least 2 characters"),
+  body("priority")
+    .optional()
+    .isIn(["low", "medium", "high"])
+    .withMessage("Priority must be one of: low, medium, high"),
+  body("assignedTo")
+    .optional()
+    .isArray()
+    .withMessage("assignedTo must be an array"),
+  body("assignedTo.*")
+    .optional()
+    .isMongoId()
+    .withMessage("Each assignee must be a valid admin ID"),
 ];
 
 const loginValidator = () => [
@@ -246,20 +296,10 @@ const registerValidator = () => [
     .withMessage("Role is required")
     .isLength({ min: 1, max: 20 })
     .withMessage("Role must be between 1 and 20 characters")
-    .isIn([
-      "Viewer",
-      "Security",
-      "UIUX",
-      "CMO",
-      "CTO",
-      "Frontend",
-      "Backend",
-      "CEO",
-      "Flutter"
-    ])
+    .isIn(Object.values(roles))
     .withMessage("Invalid role")
-    .matches(/^[a-zA-Z0-9_]+$/)
-    .withMessage("Role must contain only letters, numbers, and underscores"),
+    .matches(/^[a-zA-Z0-9_-]+$/)
+    .withMessage("Role must contain only letters, numbers, underscores, and hyphens"),
   body("nickname")
     .notEmpty()
     .withMessage("Nickname is required")
@@ -274,6 +314,52 @@ const registerValidator = () => [
     .isEmail()
     .withMessage("Email must be valid"),
   body("pic").optional().isURL().withMessage("Image must be a valid URL"),
+];
+
+const updateProfileValidator = () => [
+  body("username")
+    .optional()
+    .trim()
+    .isLength({ min: 5, max: 20 })
+    .withMessage("Username must be between 5 and 20 characters")
+    .matches(/^[a-zA-Z0-9_]+$/)
+    .withMessage("Username must contain only letters, numbers, and underscores"),
+  body("nickname")
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 20 })
+    .withMessage("Nickname must be between 2 and 20 characters")
+    .matches(/^[a-zA-Z]+$/)
+    .withMessage("Nickname must contain only letters"),
+  body("email")
+    .optional()
+    .trim()
+    .isEmail()
+    .withMessage("Email must be valid"),
+  body("role")
+    .optional()
+    .isIn(Object.values(roles))
+    .withMessage("Invalid role"),
+  body("currentPassword")
+    .optional({ values: "falsy" })
+    .isString()
+    .withMessage("Current password must be a string"),
+  body("password")
+    .optional({ values: "falsy" })
+    .isLength({ min: 6, max: 24 })
+    .withMessage("Password must be between 6 and 24 characters")
+    .matches(/[A-Z]/)
+    .withMessage("Password must contain uppercase letter")
+    .matches(/[a-z]/)
+    .withMessage("Password must contain lowercase letter")
+    .matches(/[0-9]/)
+    .withMessage("Password must contain a number")
+    .matches(/[^a-zA-Z0-9]/)
+    .withMessage("Password must contain a special character"),
+  body("confirmPassword")
+    .optional({ values: "falsy" })
+    .custom((value, { req }) => !req.body.password || value === req.body.password)
+    .withMessage("Passwords do not match"),
 ];
 const sanitizeContent = (value) =>
   sanitizeHtml(value || "", {
@@ -393,7 +479,9 @@ module.exports = {
   forgotPasswordValidator,
   resetPasswordValidator,
   registerValidator,
+  updateProfileValidator,
   taskValidtor,
+  updateTaskValidator,
   blogValidation,
   statsValidator,
 };

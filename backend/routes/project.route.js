@@ -2,7 +2,7 @@ const projectController = require("../controllers/project.controller");
 const express = require("express");
 const router = express.Router();
 const auth = require("../middlewares/auth");
-const roles = require("../utils/roles");
+const { PRIVILEGED_ROLES } = require("../utils/rolePermissions");
 const validator = require("../utils/validator");
 const validatorMiddleware = require("../middlewares/validatorMiddleware");
 const upload = require("../middlewares/upload");
@@ -19,7 +19,7 @@ router
   .get(auth.isauth, projectController.getProjects)
   .post(
     auth.verifyToken,
-    auth.allowedTo(roles.ceo, roles.cto),
+    auth.allowedTo(...PRIVILEGED_ROLES),
     projectUpload,
     projectController.createProject,
   );
@@ -34,14 +34,14 @@ router
   .patch(
     auth.verifyToken,
     validatorMiddleware.validateMongoId("id"),
-    auth.allowedTo(roles.ceo, roles.cto),
+    auth.allowedTo(...PRIVILEGED_ROLES),
     projectUpload,
     projectController.updateProject,
   )
   .delete(
     auth.verifyToken,
     validatorMiddleware.validateMongoId("id"),
-    auth.allowedTo(roles.ceo, roles.cto),
+    auth.allowedTo(...PRIVILEGED_ROLES),
     projectController.delProject,
   );
 

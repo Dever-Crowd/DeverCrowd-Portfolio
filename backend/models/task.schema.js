@@ -13,6 +13,7 @@ const taskSchema = mongoose.Schema(
     assignedTo: [
       {
         type: mongoose.Schema.Types.ObjectId,
+        ref: "Admin",
         required: true,
       },
     ],

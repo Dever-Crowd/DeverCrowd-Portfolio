@@ -21,7 +21,14 @@ export function clearAdminSession(): void {
   clearAdminCookie("username");
 }
 
-export function getCurrentAdminId(): string | null {
+export interface CurrentAdminPayload {
+  id: string | null;
+  username: string | null;
+  role: string | null;
+  pic: string | null;
+}
+
+export function getCurrentAdmin(): CurrentAdminPayload | null {
   const token = getAdminCookie(STORAGE_TOKEN_KEY);
   if (!token) return null;
   try {
@@ -29,11 +36,29 @@ export function getCurrentAdminId(): string | null {
     if (parts.length < 2) return null;
     const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
     const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
-    const payload = JSON.parse(atob(padded)) as { id?: unknown };
-    return payload?.id ? String(payload.id) : null;
+    const payload = JSON.parse(atob(padded)) as {
+      id?: unknown;
+      username?: unknown;
+      role?: unknown;
+      pic?: unknown;
+    };
+    return {
+      id: payload?.id ? String(payload.id) : null,
+      username: payload?.username ? String(payload.username) : null,
+      role: payload?.role ? String(payload.role) : null,
+      pic: payload?.pic ? String(payload.pic) : null,
+    };
   } catch {
     return null;
   }
+}
+
+export function getCurrentAdminId(): string | null {
+  return getCurrentAdmin()?.id ?? null;
+}
+
+export function getCurrentAdminRole(): string | null {
+  return getCurrentAdmin()?.role ?? null;
 }
 
 export function notifyAdminSessionCheck(): void {

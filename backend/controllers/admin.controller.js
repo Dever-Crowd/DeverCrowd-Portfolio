@@ -1,7 +1,9 @@
 const Log = require("../models/log.schema");
 const httpResponse = require("../utils/httpResponse");
+const errorHandler = require("../utils/errorHandler");
 const asyncWrapper = require("../middlewares/asyncWrapper");
 const authService = require("../services/auth.service");
+const { canAssignRole } = require("../utils/rolePermissions");
 
 const Login = asyncWrapper(async (req, res) => {
   const { token, username } = await authService.loginAdmin(req.body);
@@ -12,8 +14,16 @@ const Login = asyncWrapper(async (req, res) => {
   });
 });
 
-const register = asyncWrapper(async (req, res) => {
+const register = asyncWrapper(async (req, res, next) => {
   const { username, password, role, nickname, email } = req.body;
+  if (!canAssignRole(req.user?.role, role)) {
+    return next(
+      errorHandler.create(
+        httpResponse.message.unauthorized,
+        httpResponse.status.unauthorized
+      )
+    );
+  }
   const pic = req.file ? req.file.path : null;
   await authService.registerAdmin({
     username,

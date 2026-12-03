@@ -8,6 +8,7 @@ const generateUniqueSlug = require("../utils/generateSlug.js");
 const sortBlogs = require("../utils/SortingBlogs.js");
 const cache = require("../utils/cache");
 const { deleteCloudinaryAssets } = require("../utils/cloudinaryMedia");
+const { PRIVILEGED_ROLES } = require("../utils/rolePermissions");
 
 const PUBLIC_BLOGS_CACHE_PREFIX = "cache:blogs:public:";
 
@@ -139,7 +140,7 @@ const modifyBlog = asyncwrapper(async (req, res, next) => {
 
   if (
     blog.writer_id.toString() !== String(req.user.id) &&
-    !["CEO", "CTO"].includes(req.user.role)
+    !PRIVILEGED_ROLES.includes(req.user.role)
   ) {
     return next(
       errorHandler.create(
@@ -205,7 +206,7 @@ const deleteBlog = asyncwrapper(async (req, res, next) => {
 
   if (
     blog.writer_id.toString() !== String(req.user.id) &&
-    !["CEO", "CTO"].includes(req.user.role)
+    !PRIVILEGED_ROLES.includes(req.user.role)
   ) {
     return next(
       errorHandler.create(

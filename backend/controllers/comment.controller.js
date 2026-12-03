@@ -3,19 +3,22 @@ const errorHandler = require("../utils/errorHandler");
 const httpResponse = require("../utils/httpResponse");
 const asyncWrapper = require("../middlewares/asyncWrapper");
 const Comment = require("../models/comment.schema");
+const { PRIVILEGED_ROLES } = require("../utils/rolePermissions");
 
 const getAllComments = asyncWrapper(async (req, res, next) => {
   const requestedUserId = req.query.userId || req.body?.userId;
-  const isPrivileged = ["CEO", "CTO"].includes(req.user.role);
+  const isPrivileged = PRIVILEGED_ROLES.includes(req.user.role);
   const targetUserId =
-    requestedUserId && isPrivileged ? String(requestedUserId) : String(req.user.id);
+    requestedUserId && isPrivileged
+      ? String(requestedUserId)
+      : String(req.user.id);
 
   if (!mongoose.Types.ObjectId.isValid(targetUserId)) {
     return next(
       errorHandler.create(
         httpResponse.message.invalidID,
-        httpResponse.status.badrequest
-      )
+        httpResponse.status.badrequest,
+      ),
     );
   }
 
@@ -36,8 +39,8 @@ const postComment = asyncWrapper(async (req, res, next) => {
       return next(
         errorHandler.create(
           httpResponse.message.unauthorized,
-          httpResponse.status.unauthorized
-        )
+          httpResponse.status.unauthorized,
+        ),
       );
     }
   }
@@ -62,7 +65,7 @@ const deleteComment = asyncWrapper(async (req, res, next) => {
   if (!commentowner) {
     const error = errorHandler.create(
       httpResponse.message.commentNotFound,
-      httpResponse.status.notfound
+      httpResponse.status.notfound,
     );
     return next(error);
   }
@@ -70,7 +73,7 @@ const deleteComment = asyncWrapper(async (req, res, next) => {
   if (commentowner.userId.toString() !== removerId.toString()) {
     const error = errorHandler.create(
       httpResponse.message.unauthorized,
-      httpResponse.status.unauthorized
+      httpResponse.status.unauthorized,
     );
     return next(error);
   }

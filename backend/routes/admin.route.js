@@ -7,6 +7,7 @@ const validateInputs = require("../middlewares/validateInputs");
 const upload = require("../middlewares/upload");
 const { check } = require("express-validator");
 const roles = require("../utils/roles");
+const { PRIVILEGED_ROLES, ADMIN_MANAGER_ROLES } = require("../utils/rolePermissions");
 const validator = require("../utils/validator");
 const adminController = require("../controllers/admin.controller");
 const profileController = require("../controllers/profile.controller");
@@ -29,7 +30,7 @@ router
   .route("/register")
   .post(
     auth.verifyToken,
-    auth.allowedTo(roles.ceo, roles.cto),
+    auth.allowedTo(...PRIVILEGED_ROLES),
     upload.single("pic"),
     validator.registerValidator(),
     validateInputs,
@@ -42,7 +43,7 @@ router
   .route("/logs")
   .get(
     auth.verifyToken,
-    auth.allowedTo(roles.ceo, roles.cto),
+    auth.allowedTo(...PRIVILEGED_ROLES),
     adminController.GetLogs
   );
 
@@ -53,7 +54,7 @@ router
   .route("/message")
   .get(
     auth.verifyToken,
-    auth.allowedTo(roles.ceo, roles.cto),
+    auth.allowedTo(...PRIVILEGED_ROLES),
     messageController.GetMessages
   );
 
@@ -62,7 +63,7 @@ router
   .delete(
     auth.verifyToken,
     validatorMiddleware.validateMongoId("id"),
-    auth.allowedTo(roles.ceo, roles.cto),
+    auth.allowedTo(...PRIVILEGED_ROLES),
     messageController.DelMessages
   );
 
@@ -70,8 +71,19 @@ router
   .route("/profiles")
   .get(
     auth.verifyToken,
-    auth.allowedTo(roles.ceo, roles.cto),
+    auth.allowedTo(...PRIVILEGED_ROLES),
     profileController.getAllProfiles
+  );
+
+router
+  .route("/profiles/me")
+  .get(auth.verifyToken, profileController.getSingleProfile)
+  .patch(
+    auth.verifyToken,
+    upload.single("pic"),
+    validator.updateProfileValidator(),
+    validateInputs,
+    profileController.editProfile
   );
 
 router
@@ -79,26 +91,31 @@ router
   .get(
     auth.verifyToken,
     validatorMiddleware.validateMongoId("id"),
-    auth.allowSelfOrRoles(roles.ceo, roles.cto),
+    auth.allowSelfOrRoles(...PRIVILEGED_ROLES),
     profileController.getSingleProfile
+  )
+  .patch(
+    auth.verifyToken,
+    validatorMiddleware.validateMongoId("id"),
+    auth.allowSelfOrRoles(...ADMIN_MANAGER_ROLES),
+    upload.single("pic"),
+    validator.updateProfileValidator(),
+    validateInputs,
+    profileController.editProfile
   )
   .delete(
     auth.verifyToken,
     validatorMiddleware.validateMongoId("id"),
-    auth.allowSelfOrRoles(roles.ceo, roles.cto),
+    auth.allowSelfOrRoles(...ADMIN_MANAGER_ROLES),
     profileController.deleteProfile
   );
 
 router
   .route("/tasks")
-  .get(
-    auth.verifyToken,
-    auth.allowedTo(roles.ceo, roles.cto),
-    taskController.getAllTasks
-  )
+  .get(auth.verifyToken, taskController.getAllTasks)
   .post(
     auth.verifyToken,
-    auth.allowedTo(roles.ceo, roles.cto),
+    auth.allowedTo(...PRIVILEGED_ROLES),
     validator.taskValidtor(),
     validateInputs,
     taskController.createTask
@@ -109,13 +126,21 @@ router
   .put(
     auth.verifyToken,
     validatorMiddleware.validateMongoId("id"),
-    auth.allowedTo(roles.ceo, roles.cto),
+    validator.updateTaskValidator(),
+    validateInputs,
+    taskController.updateTask
+  )
+  .patch(
+    auth.verifyToken,
+    validatorMiddleware.validateMongoId("id"),
+    validator.updateTaskValidator(),
+    validateInputs,
     taskController.updateTask
   )
   .delete(
     auth.verifyToken,
     validatorMiddleware.validateMongoId("id"),
-    auth.allowedTo(roles.ceo, roles.cto),
+    auth.allowedTo(...PRIVILEGED_ROLES),
     taskController.deleteTask
   );
 

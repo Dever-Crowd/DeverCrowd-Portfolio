@@ -15,7 +15,7 @@ const HomePage = () => {
     <FloatingNav />
     <Hero />
     <About />
-    <OurStack />
+    {/* <OurStack /> */}
     <OurTeam />
     <Testomonials />
     </>

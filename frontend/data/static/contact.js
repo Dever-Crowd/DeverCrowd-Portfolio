@@ -16,11 +16,11 @@ export const informations = [
 ];
 
 export const socials = [
-  { icon: <IoLogoWhatsapp />, link: "https://wa.me/+201002532021", label: "WhatsApp" },
+  { icon: <IoLogoWhatsapp />, link: "https://wa.me/+201220071881", label: "WhatsApp" },
   { icon: <FaFacebookF />, link: "https://www.facebook.com/profile.php?id=61577937253222", label: "Facebook" },
   { icon: <AiFillTikTok />, link: "https://www.tiktok.com/@devercrowd.com", label: "TikTok" },
   { icon: <AiFillInstagram />, link: "https://www.instagram.com/devercrowd/", label: "Instagram" },
-  { icon: <FaLinkedinIn />, link: "https://www.linkedin.com/company/devercrowd/", label: "LinkedIn" },
+  { icon: <FaLinkedinIn />, link: "https://www.linkedin.com/company/devercrowd1", label: "LinkedIn" },
   { icon: <FaSquareXTwitter />, link: "https://x.com/DeverC96471", label: "Twitter" },
   { icon: <FaGithub />, link: "https://github.com/DeverCrowd", label: "GitHub" },
 ];
