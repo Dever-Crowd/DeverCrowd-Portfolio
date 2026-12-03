@@ -12,9 +12,11 @@ router
   .route("/")
   .get(auth.isauth, blogController.getAllBlogs)
   .post(
-    upload.single("featured_image"),
     auth.verifyToken,
     auth.allowedTo(roles.ceo, roles.cto),
+    upload.single("featured_image"),
+    validator.blogValidation,
+    validateInputs,
     blogController.createBlog
   );
 router
@@ -25,12 +27,17 @@ router
   .route("/:slug")
   .get(auth.isauth, blogController.getSingleBlog)
   .patch(
-    upload.single("featured_image"),
     auth.verifyToken,
+    auth.allowedTo(roles.ceo, roles.cto),
+    upload.single("featured_image"),
     validator.blogValidation,
     validateInputs,
     blogController.modifyBlog
   )
-  .delete(auth.verifyToken, blogController.deleteBlog);
+  .delete(
+    auth.verifyToken,
+    auth.allowedTo(roles.ceo, roles.cto),
+    blogController.deleteBlog
+  );
 
 module.exports = router;

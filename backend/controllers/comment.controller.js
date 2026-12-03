@@ -1,11 +1,25 @@
+const mongoose = require("mongoose");
 const errorHandler = require("../utils/errorHandler");
 const httpResponse = require("../utils/httpResponse");
 const asyncWrapper = require("../middlewares/asyncWrapper");
 const Comment = require("../models/comment.schema");
 
 const getAllComments = asyncWrapper(async (req, res, next) => {
-  const {userId} = req.body
-  const comments = await Comment.find({ userId }).sort({
+  const requestedUserId = req.query.userId || req.body?.userId;
+  const isPrivileged = ["CEO", "CTO"].includes(req.user.role);
+  const targetUserId =
+    requestedUserId && isPrivileged ? String(requestedUserId) : String(req.user.id);
+
+  if (!mongoose.Types.ObjectId.isValid(targetUserId)) {
+    return next(
+      errorHandler.create(
+        httpResponse.message.invalidID,
+        httpResponse.status.badrequest
+      )
+    );
+  }
+
+  const comments = await Comment.find({ userId: targetUserId }).sort({
     createdAt: 1,
   });
   res.json({
@@ -17,13 +31,14 @@ const getAllComments = asyncWrapper(async (req, res, next) => {
 
 const postComment = asyncWrapper(async (req, res, next) => {
   const { commentText, userId } = req.body;
-  if (userId != req.user.id) {
-    if (req.user.role != "CEO") {
-      const error = errorHandler.create(
-        httpResponse.message.unauthorized,
-        httpResponse.status.unauthorized
+  if (userId !== undefined && String(userId) !== String(req.user.id)) {
+    if (req.user.role !== "CEO") {
+      return next(
+        errorHandler.create(
+          httpResponse.message.unauthorized,
+          httpResponse.status.unauthorized
+        )
       );
-      return next(error);
     }
   }
   const newComment = Comment({

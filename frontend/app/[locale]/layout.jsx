@@ -73,9 +73,45 @@ export default async function RootLayout({ children, params }) {
   const messages = await getMessages();
   const dir = locale === "ar" ? "rtl" : "ltr";
   const fontClass = `${poppins.variable} ${cairo.variable} ${jetbrainsMono.variable}`;
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://www.devercrowd.com"
+  ).replace(/\/$/, "");
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${siteUrl}/#organization`,
+        name: "DeverCrowd",
+        url: siteUrl,
+        logo: `${siteUrl}/logo.png`,
+        sameAs: [
+          "https://github.com/DeverCrowd",
+          "https://www.instagram.com/devercrowd/",
+          "https://www.tiktok.com/@devercrowd.com",
+          "https://www.facebook.com/profile.php?id=61577937253222",
+          "https://www.linkedin.com/company/devercrowd/",
+        ],
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        url: siteUrl,
+        name: "DeverCrowd",
+        publisher: { "@id": `${siteUrl}/#organization` },
+        inLanguage: ["en", "ar"],
+      },
+    ],
+  };
+
   return (
     <html lang={locale} dir={dir} suppressHydrationWarning>
       <body className={`${fontClass} min-h-screen font-sans text-foreground antialiased`}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <NextIntlClientProvider messages={messages}>
           <Providers>
             <MarketingShell>{children}</MarketingShell>

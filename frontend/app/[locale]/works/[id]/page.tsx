@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { get } from "@/data/api";
 import { normalizeProject, type Project, type NormalizedProject } from "@/hooks/useProjects";
-import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 
 import { motion } from "motion/react";
@@ -12,6 +11,8 @@ import { ArrowLeft, ExternalLink, AlertCircle, Loader2 } from "lucide-react";
 import { BsGithub } from "react-icons/bs";
 import { useLenis } from "@/hooks/useLenis";
 import { useTranslations } from "next-intl";
+import { safeExternalUrl } from "@/lib/security";
+import ProjectStudioGallery from "../ProjectStudioGallery";
 
 export default function ProjectDetail() {
   const t = useTranslations("Works");
@@ -60,7 +61,7 @@ export default function ProjectDetail() {
 
   return (
     <main dir="ltr" className="min-h-screen bg-background pt-24 pb-20">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
 
         {/* Back Link */}
         <motion.div
@@ -73,59 +74,55 @@ export default function ProjectDetail() {
           </Link>
         </motion.div>
 
-        {/* Hero Image */}
+        {/* Studio Showcase Gallery */}
         <motion.div
-          className="relative h-[40vh] min-h-[300px] w-full overflow-hidden rounded-3xl"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
-          <Image
-            src={project.pic}
-            alt={project.title}
-            fill
-            className="object-cover"
-            unoptimized={project.pic?.startsWith("http")}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-80" />
-
-          <div className="absolute bottom-6 right-6 flex gap-3">
-            {project.live && (
-              <Link
-                href={project.live}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:bg-primary/90 hover:scale-105"
-              >
-                <ExternalLink className="h-4 w-4" />
-                {t("demo")}
-              </Link>
-            )}
-            {project.github && (
-              <Link
-                href={project.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 rounded-xl bg-black/40 backdrop-blur-md px-5 py-2.5 text-sm font-semibold text-white border border-white/20 shadow-lg transition hover:bg-black/60 hover:scale-105"
-              >
-                <BsGithub className="h-4 w-4" />
-                {t("code")}
-              </Link>
-            )}
-          </div>
+          <ProjectStudioGallery images={project.images} title={project.title} />
         </motion.div>
 
         {/* Content */}
         <motion.div
-          className="mt-12 space-y-12"
+          className="mt-10 space-y-12"
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
         >
-          {/* Header */}
-          <div>
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight text-foreground">{project.title}</h1>
-            <p className="mt-4 text-lg md:text-xl text-muted-foreground leading-relaxed max-w-3xl">{project.description}</p>
+          {/* Header & Actions */}
+          <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
+            <div className="max-w-3xl">
+              <h1 className="text-4xl md:text-6xl font-black tracking-tight text-foreground">{project.title}</h1>
+              <p className="mt-4 text-lg md:text-xl text-muted-foreground leading-relaxed">{project.description}</p>
+            </div>
+
+            {(safeExternalUrl(project.live) || safeExternalUrl(project.github)) && (
+              <div className="flex shrink-0 flex-wrap gap-3 pt-1">
+                {safeExternalUrl(project.live) && (
+                  <Link
+                    href={safeExternalUrl(project.live) || "#"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg transition hover:bg-primary/90 hover:scale-105"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    {t("demo")}
+                  </Link>
+                )}
+                {safeExternalUrl(project.github) && (
+                  <Link
+                    href={safeExternalUrl(project.github) || "#"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 rounded-xl border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground shadow-lg transition hover:bg-muted hover:scale-105"
+                  >
+                    <BsGithub className="h-4 w-4" />
+                    {t("code")}
+                  </Link>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Quick Stats Grid */}

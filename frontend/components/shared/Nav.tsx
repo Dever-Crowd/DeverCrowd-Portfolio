@@ -1,5 +1,6 @@
 "use client";
 import { HiMail, HiMenuAlt3, HiX } from "react-icons/hi";
+import { LogIn } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
@@ -131,9 +132,21 @@ const Nav = () => {
           {/* Right side */}
           <div className="flex items-center gap-3">
 
-            {/* Desktop: Language + Contact */}
-            <div className=" md:flex items-center gap-3">
+            {/* Language + Account icon + Contact */}
+            <div className="flex items-center gap-2 md:gap-3">
               <LanguageSwitcher />
+              <Link
+                href="/login"
+                aria-label={t("signIn")}
+                title={t("signIn")}
+                className={`flex h-8 w-8 items-center justify-center rounded-full border transition-colors shrink-0 ${
+                  pathname === "/login"
+                    ? "border-primary/50 bg-primary/10 text-primary"
+                    : "border-foreground/10 text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+                }`}
+              >
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+              </Link>
               <Link
                 href="/contact"
                 className="hidden md:relative md:flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-primary to-accent shadow-[0_2px_10px_rgba(146,56,248,0.3)] transition-all duration-300 ease-out hover:scale-105 hover:shadow-[0_3px_15px_rgba(146,56,248,0.3)] active:scale-95 overflow-hidden"

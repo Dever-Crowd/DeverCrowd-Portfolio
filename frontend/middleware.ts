@@ -9,6 +9,6 @@ export default createMiddleware({
 });
 
 export const config = {
-  // Match only internationalized pathnames
-  matcher: ['/', '/(ar|en)/:path*']
+  // Match internationalized pathnames and neutral auth entry paths
+  matcher: ['/', '/login', '/forgot-password', '/reset-password', '/(ar|en)/:path*']
 };

@@ -6,10 +6,10 @@ const asyncWrapper = require("../middlewares/asyncWrapper");
 const Admin = require("../models/admin.schema");
 
 const getAllTasks = asyncWrapper(async (req, res, next) => {
-  const limit = req.query.limit || 100;
-  const page = req.query.page || 1;
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 100);
+  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
   const skip = limit * (page - 1);
-  const tasks = await Task.find().limit(limit).skip(skip);
+  const tasks = await Task.find().limit(limit).skip(skip).lean();
 
   const sortedTasks = sortTasks(tasks);
   res.json({
@@ -31,29 +31,75 @@ const updateTask = asyncWrapper(async (req, res, next) => {
     type,
     priority,
   } = req.body;
-  console.log(req.body);
 
-  const newtask = await Task.findOneAndUpdate(
-    { _id: id },
-    {
-      title,
-      description,
-      deadline,
-      assignedTo,
-      status,
-      references,
-      type,
-      priority,
-    },
-    { new: true }
-  );
-  if (!newtask) {
-    const error = errorHandler.create(
-      httpResponse.message.taskNotFound,
-      httpResponse.status.notfound
+  const existingTask = await Task.findById(id);
+  if (!existingTask) {
+    return next(
+      errorHandler.create(
+        httpResponse.message.taskNotFound,
+        httpResponse.status.notfound
+      )
     );
-    return next(error);
   }
+
+  const prevAssignees = (existingTask.assignedTo || []).map(String);
+  const nextAssignees = Array.isArray(assignedTo)
+    ? Array.from(new Set(assignedTo.map(String)))
+    : prevAssignees;
+
+  const prevCompleted = existingTask.status === "completed";
+  const nextStatus = status !== undefined ? status : existingTask.status;
+  const nextCompleted = nextStatus === "completed";
+
+  const updateFields = {};
+  if (title !== undefined) updateFields.title = title;
+  if (description !== undefined) updateFields.description = description;
+  if (deadline !== undefined) updateFields.deadline = deadline;
+  if (assignedTo !== undefined) updateFields.assignedTo = nextAssignees;
+  if (status !== undefined) updateFields.status = status;
+  if (references !== undefined) updateFields.references = references;
+  if (type !== undefined) updateFields.type = type;
+  if (priority !== undefined) updateFields.priority = priority;
+
+  const newtask = await Task.findByIdAndUpdate(id, updateFields, {
+    new: true,
+    runValidators: true,
+  });
+
+  if (assignedTo !== undefined) {
+    const prevSet = new Set(prevAssignees);
+    const nextSet = new Set(nextAssignees);
+    const removed = prevAssignees.filter((uid) => !nextSet.has(uid));
+    const added = nextAssignees.filter((uid) => !prevSet.has(uid));
+
+    if (removed.length > 0) {
+      await Admin.updateMany(
+        { _id: { $in: removed }, tasksNumber: { $gt: 0 } },
+        { $inc: { tasksNumber: -1 } }
+      );
+    }
+    if (added.length > 0) {
+      await Admin.updateMany(
+        { _id: { $in: added } },
+        { $inc: { tasksNumber: 1 } }
+      );
+    }
+  }
+
+  if (prevCompleted !== nextCompleted && nextAssignees.length > 0) {
+    if (nextCompleted) {
+      await Admin.updateMany(
+        { _id: { $in: nextAssignees } },
+        { $inc: { tasksDone: 1 } }
+      );
+    } else {
+      await Admin.updateMany(
+        { _id: { $in: nextAssignees }, tasksDone: { $gt: 0 } },
+        { $inc: { tasksDone: -1 } }
+      );
+    }
+  }
+
   res.json({
     status: httpResponse.status.ok,
     message: httpResponse.message.updateTask,
@@ -72,11 +118,14 @@ const createTask = asyncWrapper(async (req, res, next) => {
     type,
     priority,
   } = req.body;
+  const uniqueAssignees = Array.isArray(assignedTo)
+    ? Array.from(new Set(assignedTo.map(String)))
+    : [];
   const newtask = new Task({
     title,
     description,
     deadline,
-    assignedTo,
+    assignedTo: uniqueAssignees,
     status,
     references,
     type,
@@ -85,12 +134,12 @@ const createTask = asyncWrapper(async (req, res, next) => {
 
   await newtask.save();
 
-  //=============== Promise is a honey but not the best type ;) ===================
-  await Admin.updateMany(
-    { _id: { $in: assignedTo } },
-    { $inc: { tasksNumber: 1 } }
-  );
-  //=============== When we talk about honey, Shahd leads the way. ================
+  if (uniqueAssignees.length > 0) {
+    await Admin.updateMany(
+      { _id: { $in: uniqueAssignees } },
+      { $inc: { tasksNumber: 1 } }
+    );
+  }
 
   res.json({
     status: httpResponse.status.created,
@@ -114,9 +163,15 @@ const deleteTask = asyncWrapper(async (req, res, next) => {
   await Task.deleteOne({ _id: id });
 
   await Admin.updateMany(
-    { _id: { $in: assignedTo } },
+    { _id: { $in: assignedTo }, tasksNumber: { $gt: 0 } },
     { $inc: { tasksNumber: -1 } }
   );
+  if (task.status === "completed") {
+    await Admin.updateMany(
+      { _id: { $in: assignedTo }, tasksDone: { $gt: 0 } },
+      { $inc: { tasksDone: -1 } }
+    );
+  }
   res.json({
     status: httpResponse.status.ok,
     message: httpResponse.message.deleteTask,

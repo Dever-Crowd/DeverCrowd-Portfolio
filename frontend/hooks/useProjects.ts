@@ -17,6 +17,7 @@ export interface Project {
     category: string;
     status: string;
     pic: string;
+    images?: string[];
     live: string;
     github: string;
     stack: NamedItem[];
@@ -33,6 +34,7 @@ export interface NormalizedProject {
     category: string;
     status: string;
     pic: string;
+    images: string[];
     live: string;
     github: string;
     stack: NamedItem[];
@@ -48,7 +50,25 @@ function toNamedList(arr: unknown[]): NamedItem[] {
     );
 }
 
+function normalizeImages(pic?: string, rawImages?: unknown[]): string[] {
+    const resolved = Array.isArray(rawImages)
+        ? rawImages
+              .map((img) => (typeof img === "string" ? mediaUrl(img) : ""))
+              .filter(Boolean)
+        : [];
+    const cover = mediaUrl(pic);
+
+    if (resolved.length === 0) {
+        return cover ? [cover] : [];
+    }
+    if (cover && !resolved.includes(cover)) {
+        return [cover, ...resolved];
+    }
+    return resolved;
+}
+
 export function normalizeProject(p: Partial<Project>): NormalizedProject {
+    const images = normalizeImages(p.pic, p.images);
     return {
         _id: p._id ?? "",
         name: p.title || p.name || "",
@@ -58,7 +78,8 @@ export function normalizeProject(p: Partial<Project>): NormalizedProject {
         timeSpend: p.timeSpend ?? "",
         category: p.category ?? "",
         status: p.status ?? "",
-        pic: mediaUrl(p.pic),
+        pic: images[0] || "",
+        images,
         live: p.live || "",
         github: p.github || "",
         stack: toNamedList((p.stack as unknown[]) || []),

@@ -18,23 +18,11 @@ export default function DashboardLayout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
-  const isLogin = pathname?.includes("/admin/login");
 
   useEffect(() => {
     setMounted(true);
     setMobileOpen(false);
   }, [pathname]);
-
-  if (isLogin) {
-    return (
-      <html lang="en">
-        <body>
-          <Toaster richColors position="top-right" closeButton />
-          {children}
-        </body>
-      </html>
-    );
-  }
 
   if (!mounted) {
     return (
@@ -47,8 +35,8 @@ export default function DashboardLayout({ children }) {
   return (
     <html lang="en">
       <body className="font-sans text-foreground antialiased min-h-screen">
-        <AdminAuthGate>
-          <QueryClientProvider client={queryClient}>
+        <QueryClientProvider client={queryClient}>
+          <AdminAuthGate>
             <div className="min-h-screen bg-muted/20">
               <Toaster richColors position="top-right" closeButton />
 
@@ -102,8 +90,8 @@ export default function DashboardLayout({ children }) {
 
               <main className="min-h-screen pt-14 lg:ml-64 lg:pt-0">{children}</main>
             </div>
-          </QueryClientProvider>
-        </AdminAuthGate>
+          </AdminAuthGate>
+        </QueryClientProvider>
       </body>
     </html>
   );

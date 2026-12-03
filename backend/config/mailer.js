@@ -8,11 +8,27 @@ const transporter = nodemailer.createTransport({
   }
 });
 
-const sendMail = async ({ name, email, phoneNumber, message,title, knownBy ,requestedServices}) => {
+const escapeHtml = (value = "") =>
+  String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const sendMail = async ({ name, email, phoneNumber, message, title, knownBy, requestedServices }) => {
+  const safeName = escapeHtml(name);
+  const safeEmail = escapeHtml(email);
+  const safePhone = escapeHtml(phoneNumber);
+  const safeTitle = escapeHtml(title);
+  const safeKnownBy = escapeHtml(knownBy);
+  const safeServices = escapeHtml(requestedServices);
+  const safeMessage = escapeHtml(message);
+
   return transporter.sendMail({
-    from: `"${name}" <${process.env.EMAIL_USER}>`,
+    from: `"${safeName.replace(/"/g, "")}" <${process.env.EMAIL_USER}>`,
     to: process.env.EMAIL_TO,
-    subject: `📨 New Contact: ${title}`,
+    subject: `📨 New Contact: ${String(title || "").slice(0, 100)}`,
     html: `<div style="background-color: #1c252e; color: #ffffff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 30px; border-radius: 12px; max-width: 600px; margin: auto; box-shadow: 0 0 20px rgba(0, 214, 255, 0.1);">
   <header style="text-align: center; padding-bottom: 20px; border-bottom: 1px solid #1e2a38;">
     <h1 style="color: #00acaf; margin: 0;">New Contact Message</h1>
@@ -20,19 +36,19 @@ const sendMail = async ({ name, email, phoneNumber, message,title, knownBy ,requ
   </header>
 
   <section style="margin-top: 25px;">
-    <h2 style="color: #00acaf;">${title}</h2>
+    <h2 style="color: #00acaf;">${safeTitle}</h2>
     
-    <p><strong style="color: #00acaf;">Name:</strong> ${name}</p>
-    <p><strong style="color: #00acaf;">Email:</strong> ${email}</p>
-    <p><strong style="color: #00acaf;">Phone Number:</strong> ${phoneNumber}</p>
-    <p><strong style="color: #00acaf;">Known By:</strong> ${knownBy}</p>
-    <p><strong style="color: #00acaf;">Requested Services:</strong> ${requestedServices}</p>
+    <p><strong style="color: #00acaf;">Name:</strong> ${safeName}</p>
+    <p><strong style="color: #00acaf;">Email:</strong> ${safeEmail}</p>
+    <p><strong style="color: #00acaf;">Phone Number:</strong> ${safePhone}</p>
+    <p><strong style="color: #00acaf;">Known By:</strong> ${safeKnownBy}</p>
+    <p><strong style="color: #00acaf;">Requested Services:</strong> ${safeServices}</p>
   </section>
 
   <section style="margin-top: 30px;">
     <h3 style="color: #00acaf;">Message:</h3>
     <div style="background-color: #1e2a38; padding: 15px; border-radius: 8px; line-height: 1.6;">
-      ${message}
+      ${safeMessage}
     </div>
   </section>
 
@@ -47,13 +63,14 @@ const sendMail = async ({ name, email, phoneNumber, message,title, knownBy ,requ
 
 
 const sendAutoReply = async ({ name, email }) => {
+  const safeName = escapeHtml(name);
   return transporter.sendMail({
     from: `"DeverCrowd" <${process.env.EMAIL_USER}>`,
     to: email,
     subject: 'Thanks for contacting DeverCrowd!',
     html: `
       <div style="font-family: sans-serif; padding: 20px; background-color: #1c252e; color: white; border-radius: 10px;">
-        <h2 style="color: #00acaf;">Hi ${name} 👋</h2>
+        <h2 style="color: #00acaf;">Hi ${safeName} 👋</h2>
         <p>Thanks for reaching out to <strong>DeverCrowd</strong>. We’ve received your message and will get back to you as soon as possible.</p>
         <p style="margin-top: 20px;">Meanwhile, feel free to check out our <a href="https://devercrowd.com/services" target="_blank" style="color: #00d6ff;">services</a>.</p>
         <br/>
@@ -63,4 +80,25 @@ const sendAutoReply = async ({ name, email }) => {
   });
 };
 
-module.exports = { sendMail, transporter,sendAutoReply};
+const sendPasswordResetEmail = async ({ name, email, resetUrl }) => {
+  const safeName = escapeHtml(name || "there");
+  const safeUrl = escapeHtml(resetUrl);
+  return transporter.sendMail({
+    from: `"DeverCrowd" <${process.env.EMAIL_USER}>`,
+    to: email,
+    subject: "Reset your DeverCrowd password",
+    html: `
+      <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 28px; background-color: #090d0c; color: #e7eee8; border-radius: 12px; max-width: 560px; margin: auto; border: 1px solid rgba(168,188,168,0.2);">
+        <h2 style="color: #a8bca8; margin-top: 0;">Password Reset Request</h2>
+        <p style="line-height: 1.6;">Hi ${safeName},</p>
+        <p style="line-height: 1.6;">We received a request to reset the password for your DeverCrowd account. Click the button below to choose a new password:</p>
+        <div style="margin: 24px 0; text-align: center;">
+          <a href="${safeUrl}" style="display: inline-block; background-color: #a8bca8; color: #090d0c; text-decoration: none; font-weight: 700; padding: 12px 24px; border-radius: 8px;">Reset Password</a>
+        </div>
+        <p style="font-size: 13px; color: #a1b0a3; line-height: 1.6;">This link expires in 15 minutes and can only be used once. If you did not request a password reset, you can safely ignore this email.</p>
+      </div>
+    `,
+  });
+};
+
+module.exports = { sendMail, transporter, sendAutoReply, sendPasswordResetEmail };

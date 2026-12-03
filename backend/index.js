@@ -8,12 +8,16 @@ const redis = require("./config/redis");
 const express = require("express");
 const cors = require("cors");
 const bodyParser = require("body-parser");
+const { securityHeaders } = require("./middlewares/security");
+const logger = require("./utils/logger");
 
 const adminRoutes = require("./routes/admin.route");
+const authRoutes = require("./routes/auth.route");
 const projectRoutes = require("./routes/project.route");
 const contactRoutes = require("./routes/message.route");
 const blogRoutes = require("./routes/blog.route");
 const pricingRoutes = require("./routes/pricing.route");
+const statsRoutes = require("./routes/stats.route");
 const httpResponse = require("./utils/httpResponse");
 
 const app = express();
@@ -23,6 +27,9 @@ console.log("REDIS_URL:", process.env.REDIS_URL ? "LOADED ✓" : "MISSING ✗");
 
 // ─── Middleware ─────────────────────────────────────────
 
+app.disable("x-powered-by");
+app.use(securityHeaders);
+
 app.use(
   cors({
     origin: process.env.ALLOWED_ORIGIN || "http://localhost:3000",
@@ -31,9 +38,9 @@ app.use(
   })
 );
 
-app.use(bodyParser.urlencoded({ extended: true }));
-app.use(bodyParser.json());
-app.set("trust proxy", true);
+app.use(bodyParser.urlencoded({ extended: true, limit: "100kb" }));
+app.use(bodyParser.json({ limit: "100kb" }));
+app.set("trust proxy", 1);
 
 // ─── Health Check ───────────────────────────────────────
 
@@ -55,10 +62,12 @@ app.get("/health", (req, res) => {
 // ─── Routes ─────────────────────────────────────────────
 
 app.use("/api/admin", adminRoutes);
+app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/blogs", blogRoutes);
 app.use("/api/pricing", pricingRoutes);
+app.use("/api/stats", statsRoutes);
 app.use("/uploads", express.static("uploads"));
 
 // ─── 404 ─────────────────────────────────────────────────

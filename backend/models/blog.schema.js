@@ -89,5 +89,6 @@ const blogSchema = mongoose.Schema(
 );
 
 blogSchema.pre("validate", slugifyMiddleware);
+blogSchema.index({ status: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Blog", blogSchema, "blogs");

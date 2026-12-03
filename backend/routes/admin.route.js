@@ -19,7 +19,7 @@ router.route("/authtest").get(auth.verifyToken, adminController.authtest);
 router
   .route("/login")
   .post(
-    rateLimit.formRateLimiter,
+    rateLimit.loginRateLimiter,
     validator.loginValidator(),
     validateInputs,
     adminController.Login
@@ -44,12 +44,7 @@ router
     auth.verifyToken,
     auth.allowedTo(roles.ceo, roles.cto),
     adminController.GetLogs
-  )
-  .delete(
-    auth.verifyToken,
-    auth.allowedTo(roles.ceo, roles.cto),
-    adminController.DelLogs
-  )
+  );
 
 
 
@@ -74,7 +69,9 @@ router
 router
   .route("/profiles")
   .get(
-    profileController.getAllProfiles 
+    auth.verifyToken,
+    auth.allowedTo(roles.ceo, roles.cto),
+    profileController.getAllProfiles
   );
 
 router
@@ -82,15 +79,15 @@ router
   .get(
     auth.verifyToken,
     validatorMiddleware.validateMongoId("id"),
-    auth.allowedTo(roles.ceo, roles.cto),
+    auth.allowSelfOrRoles(roles.ceo, roles.cto),
     profileController.getSingleProfile
   )
   .delete(
     auth.verifyToken,
     validatorMiddleware.validateMongoId("id"),
-    auth.allowedTo(roles.ceo, roles.cto),
+    auth.allowSelfOrRoles(roles.ceo, roles.cto),
     profileController.deleteProfile
-  )
+  );
 
 router
   .route("/tasks")

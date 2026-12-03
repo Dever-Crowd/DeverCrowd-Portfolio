@@ -8,13 +8,14 @@ import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Edit, Trash2, Search } from "lucide-react";
+import { Plus, Edit, Trash2, Search, Images } from "lucide-react";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminLoader } from "@/components/admin/AdminLoader";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { cn } from "@/lib/utils";
 import { mediaUrl } from "@/lib/mediaUrl";
+import { safeExternalUrl } from "@/lib/security";
 import {
   useProjects,
   useDeleteProject,
@@ -41,7 +42,15 @@ function statusBadgeClass(status: string): string {
   return "border-border bg-muted text-muted-foreground";
 }
 
-function ProjectCover({ src, title }: { src: string; title: string }) {
+function ProjectCover({
+  src,
+  title,
+  imageCount = 1,
+}: {
+  src: string;
+  title: string;
+  imageCount?: number;
+}) {
   const url = mediaUrl(src);
   const remote = typeof url === "string" && /^https?:\/\//.test(url);
   return (
@@ -60,6 +69,12 @@ function ProjectCover({ src, title }: { src: string; title: string }) {
           No image
         </div>
       )}
+      {imageCount > 1 && (
+        <div className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">
+          <Images className="h-3 w-3" />
+          {imageCount}
+        </div>
+      )}
     </div>
   );
 }
@@ -69,6 +84,7 @@ export default function AdminProjectsPage() {
   const { data: projects = [], isLoading, isError, error } = useProjects();
   const deleteProject = useDeleteProject();
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [activeDialogImage, setActiveDialogImage] = useState(0);
 
   const filtered = projects.filter((p) =>
     [p.title, p.description, p.client].some((f) =>
@@ -152,10 +168,17 @@ export default function AdminProjectsPage() {
               className="group overflow-hidden border-border shadow-sm transition-shadow hover:shadow-md"
             >
               <CardHeader
-                onClick={() => setSelectedProject(project)}
-                className="p-0"
+                onClick={() => {
+                  setActiveDialogImage(0);
+                  setSelectedProject(project);
+                }}
+                className="cursor-pointer p-0"
               >
-                <ProjectCover src={project.pic} title={project.title} />
+                <ProjectCover
+                  src={project.pic}
+                  title={project.title}
+                  imageCount={project.images?.length ?? 1}
+                />
               </CardHeader>
               <CardContent className="space-y-3 p-4">
                 <div className="flex items-start justify-between gap-2">
@@ -222,12 +245,54 @@ export default function AdminProjectsPage() {
               {selectedProject.title}
             </DialogTitle>
 
-            {/* Image */}
-            {selectedProject.pic && (
-              <div className="w-full h-48 sm:h-60 mb-4 rounded-lg overflow-hidden">
-                <ProjectCover src={selectedProject.pic} title={selectedProject.title} />
-              </div>
-            )}
+            {/* Images */}
+            {(selectedProject.images?.length ? selectedProject.images : selectedProject.pic ? [selectedProject.pic] : []).length > 0 && (() => {
+              const dialogImages = selectedProject.images?.length
+                ? selectedProject.images
+                : [selectedProject.pic];
+              const currentSrc = dialogImages[activeDialogImage] || dialogImages[0];
+              const remote = typeof currentSrc === "string" && /^https?:\/\//.test(currentSrc);
+              return (
+                <div className="mb-4 space-y-2.5">
+                  <div className="relative h-52 sm:h-64 w-full overflow-hidden rounded-lg border border-border bg-muted/50">
+                    <Image
+                      src={mediaUrl(currentSrc)}
+                      alt={selectedProject.title || "Project"}
+                      fill
+                      className="object-contain p-2"
+                      sizes="(max-width: 768px) 100vw, 600px"
+                      unoptimized={remote}
+                    />
+                  </div>
+                  {dialogImages.length > 1 && (
+                    <div className="flex gap-2 overflow-x-auto pb-1">
+                      {dialogImages.map((img, idx) => (
+                        <button
+                          key={`${img}-${idx}`}
+                          type="button"
+                          onClick={() => setActiveDialogImage(idx)}
+                          className={cn(
+                            "relative h-14 w-20 shrink-0 overflow-hidden rounded-md border bg-muted transition",
+                            idx === activeDialogImage
+                              ? "border-primary ring-2 ring-primary/30"
+                              : "border-border opacity-70 hover:opacity-100",
+                          )}
+                        >
+                          <Image
+                            src={mediaUrl(img)}
+                            alt={`${selectedProject.title} ${idx + 1}`}
+                            fill
+                            className="object-cover"
+                            sizes="80px"
+                            unoptimized={typeof img === "string" && /^https?:\/\//.test(img)}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Description */}
             <div className="text-sm">
@@ -265,19 +330,21 @@ export default function AdminProjectsPage() {
 
             {/* Links */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-              {selectedProject.live && (
+              {safeExternalUrl(selectedProject.live) && (
                 <a
-                  href={selectedProject.live}
+                  href={safeExternalUrl(selectedProject.live) || "#"}
                   target="_blank"
+                  rel="noopener noreferrer"
                   className="text-blue-500 underline break-all"
                 >
                   Live Project
                 </a>
               )}
-              {selectedProject.github && (
+              {safeExternalUrl(selectedProject.github) && (
                 <a
-                  href={selectedProject.github}
+                  href={safeExternalUrl(selectedProject.github) || "#"}
                   target="_blank"
+                  rel="noopener noreferrer"
                   className="text-blue-500 underline break-all"
                 >
                   GitHub Repo

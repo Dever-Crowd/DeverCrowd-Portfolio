@@ -40,4 +40,6 @@ const pricingSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+pricingSchema.index({ isActive: 1, sortOrder: 1, originalPrice: 1 });
+
 module.exports = mongoose.model("Pricing", pricingSchema);

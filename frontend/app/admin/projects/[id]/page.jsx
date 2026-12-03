@@ -1,8 +1,8 @@
 "use client";
 export const dynamic = 'force-dynamic';
-import { useEffect, useState } from "react";
-import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import Select from "react-select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,12 @@ import { getAdminSelectStyles } from "@/lib/admin-react-select";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminLoader } from "@/components/admin/AdminLoader";
+import {
+  ProjectImagesManager,
+  appendProjectImagesToFormData,
+  buildExistingImageItems,
+  revokeProjectImagePreviews,
+} from "@/components/admin/ProjectImagesManager";
 import { Label } from "@/components/ui/label";
 import { Loader2, X } from "lucide-react";
 
@@ -80,18 +86,24 @@ function TagsInput({ value, onChange, placeholder }) {
 export default function AdminEditProjectPage() {
   const params = useParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const id = Array.isArray(params?.id) ? params.id[0] : params?.id;
 
   const [project, setProject] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
+  const [imageItems, setImageItems] = useState([]);
+  const imageItemsRef = useRef(imageItems);
+  imageItemsRef.current = imageItems;
+
+  useEffect(() => {
+    return () => revokeProjectImagePreviews(imageItemsRef.current);
+  }, []);
 
   const [form, setForm] = useState({
     title: "",
     description: "",
-    pic: null,
-    picPreview: "",
     timeToFinish: "",
     client: "",
     status: "pending",
@@ -121,11 +133,10 @@ export default function AdminEditProjectPage() {
 
         const proj = res.data.project;
         setProject(proj);
+        setImageItems(buildExistingImageItems(proj.pic, proj.images));
         setForm({
           title: proj.title || "",
           description: proj.description || "",
-          pic: null,
-          picPreview: proj.pic,
           timeToFinish: proj.timeToFinish || "",
           client: proj.client || "",
           status: proj.status || "pending",
@@ -148,22 +159,8 @@ export default function AdminEditProjectPage() {
   }, [id]);
 
   const handleChange = (e) => {
-    const { name, value, files } = e.target;
-    if (name === "pic") {
-      const file = files?.[0] || null;
-      setForm((prev) => ({
-        ...prev,
-        pic: file,
-        picPreview: file ? URL.createObjectURL(file) : null,
-      }));
-    } else {
-      setForm((prev) => ({ ...prev, [name]: value }));
-    }
-  };
-
-  const handleArrayChange = (field, value) => {
-    const arr = value.split(",").map((i) => i.trim()).filter(Boolean);
-    setForm((prev) => ({ ...prev, [field]: arr }));
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const validate = () => {
@@ -173,11 +170,12 @@ export default function AdminEditProjectPage() {
     if (!form.timeToFinish) errs.timeToFinish = "Required";
     if (!form.client) errs.client = "Required";
     if (!form.category) errs.category = "Required";
-    if (!form.cost) errs.cost = "Invalid cost";
+    if (form.cost === "" || form.cost === null || Number.isNaN(Number(form.cost))) errs.cost = "Invalid cost";
     if (!form.timeSpend) errs.timeSpend = "Required";
     if (!form.scope.length) errs.scope = "Required";
     if (!form.stack.length) errs.stack = "Required";
     if (!form.industry.length) errs.industry = "Required";
+    if (imageItems.length === 0) errs.images = "At least one project image is required";
     return errs;
   };
 
@@ -197,15 +195,18 @@ export default function AdminEditProjectPage() {
       Object.entries(form).forEach(([key, value]) => {
         if (["scope", "stack", "industry"].includes(key)) {
           value.forEach((v) => formData.append(`${key}[]`, v));
-        } else if (key === "pic") {
-          if (value) formData.append("pic", value);
-        } else if (key !== "picPreview") {
+        } else {
           formData.append(key, value);
         }
       });
+      appendProjectImagesToFormData(formData, imageItems);
 
       const res = await put(`/api/projects/${id}`, formData);
       if (res.ok) {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["projects"] }),
+          queryClient.invalidateQueries({ queryKey: ["project", id] }),
+        ]);
         toast.success("Updated successfully");
         router.push("/admin/projects");
       } else {
@@ -298,9 +299,17 @@ export default function AdminEditProjectPage() {
             <FormField label="Description" error={errors.description}>
               <Textarea id="description" name="description" rows={8} value={form.description} onChange={handleChange} className="min-h-[200px] resize-y" />
             </FormField>
-            <FormField label="Cover image" error={errors.pic}>
-              <Input id="pic" name="pic" type="file" accept="image/*" onChange={handleChange} />
-              {form.picPreview && <img src={form.picPreview} alt="Preview" className="mt-2 max-h-40 object-cover rounded" />}
+            <FormField label="Project images" error={errors.images}>
+              <ProjectImagesManager
+                items={imageItems}
+                onChange={(next) => {
+                  setImageItems(next);
+                  if (next.length > 0 && errors.images) {
+                    setErrors((prev) => ({ ...prev, images: undefined }));
+                  }
+                }}
+                error={errors.images}
+              />
             </FormField>
           </CardContent>
         </Card>

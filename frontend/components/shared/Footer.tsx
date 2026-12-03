@@ -14,6 +14,7 @@ const siteLinks: NavLink[] = [
   { href: "/pricing", translationKey: "pricing" },
   { href: "/works", translationKey: "works" },
   { href: "/contact", translationKey: "contact" },
+  { href: "/login", translationKey: "signIn" },
 ];
 
 const socialLinks: NavLink[] = [

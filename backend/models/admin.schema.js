@@ -41,7 +41,19 @@ const adminSchema = mongoose.Schema({
   pic:{
     type:String,
     default: null,
-  }
+  },
+  tokenVersion: {
+    type: Number,
+    default: 0,
+  },
+  resetPasswordTokenHash: {
+    type: String,
+    default: null,
+  },
+  resetPasswordExpiresAt: {
+    type: Date,
+    default: null,
+  },
 });
 
 adminSchema.virtual("tasks", {

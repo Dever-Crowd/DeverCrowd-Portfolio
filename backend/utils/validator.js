@@ -151,8 +151,71 @@ const taskValidtor = () => [
 ];
 
 const loginValidator = () => [
-  body("username").notEmpty().withMessage("Username is required"),
-  body("password").notEmpty().withMessage("Password is required"),
+  body("username")
+    .isString()
+    .withMessage("Username must be a string")
+    .trim()
+    .notEmpty()
+    .withMessage("Username is required")
+    .isLength({ min: 1, max: 64 })
+    .withMessage("Invalid username length"),
+  body("password")
+    .isString()
+    .withMessage("Password must be a string")
+    .notEmpty()
+    .withMessage("Password is required")
+    .isLength({ min: 1, max: 128 })
+    .withMessage("Invalid password length"),
+];
+
+const forgotPasswordValidator = () => [
+  body("email")
+    .isString()
+    .withMessage("Email must be a string")
+    .trim()
+    .notEmpty()
+    .withMessage("Email is required")
+    .isEmail()
+    .withMessage("Email must be valid")
+    .isLength({ max: 120 })
+    .withMessage("Email is too long"),
+  body("locale")
+    .optional()
+    .isIn(["en", "ar"])
+    .withMessage("Invalid locale"),
+];
+
+const resetPasswordValidator = () => [
+  body("token")
+    .isString()
+    .withMessage("Reset token is required")
+    .trim()
+    .notEmpty()
+    .withMessage("Reset token is required")
+    .isLength({ min: 32, max: 256 })
+    .withMessage("Invalid reset token")
+    .matches(/^[a-fA-F0-9]+$/)
+    .withMessage("Invalid reset token format"),
+  body("password")
+    .isString()
+    .withMessage("Password must be a string")
+    .notEmpty()
+    .withMessage("Password is required")
+    .isLength({ min: 8, max: 64 })
+    .withMessage("Password must be between 8 and 64 characters")
+    .matches(/[A-Z]/)
+    .withMessage("Password must contain uppercase letter")
+    .matches(/[a-z]/)
+    .withMessage("Password must contain lowercase letter")
+    .matches(/[0-9]/)
+    .withMessage("Password must contain a number")
+    .matches(/[^a-zA-Z0-9]/)
+    .withMessage("Password must contain a special character"),
+  body("confirmPassword")
+    .optional()
+    .isString()
+    .custom((value, { req }) => value === req.body.password)
+    .withMessage("Passwords do not match"),
 ];
 
 const registerValidator = () => [
@@ -307,12 +370,30 @@ const sanitizeContent = (value) =>
       .withMessage("Invalid date format"),
   ];
 
+const statsValidator = () => [
+  body("projects")
+    .isInt({ min: 0, max: 1000000 })
+    .withMessage("Projects must be a non-negative integer"),
+  body("customers")
+    .isInt({ min: 0, max: 1000000 })
+    .withMessage("Customers must be a non-negative integer"),
+  body("yrsExp")
+    .isInt({ min: 0, max: 1000000 })
+    .withMessage("Years of experience must be a non-negative integer"),
+  body("industries")
+    .isInt({ min: 0, max: 1000000 })
+    .withMessage("Industries must be a non-negative integer"),
+];
+
 module.exports = {
   projectValidtor,
   messageValidtor,
   commentValidtor,
   loginValidator,
+  forgotPasswordValidator,
+  resetPasswordValidator,
   registerValidator,
   taskValidtor,
   blogValidation,
+  statsValidator,
 };

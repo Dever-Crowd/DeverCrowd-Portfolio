@@ -13,7 +13,7 @@ export default function Logo({ width, height, className = "", priority = false }
       alt="DeverCrowd logo"
       width={width}
       height={height}
-      src="/dclogo.png"
+      src="/logo.png"
       className={className}
       priority={priority}
       sizes={`${width}px`}

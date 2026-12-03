@@ -13,11 +13,13 @@ import {
   LogOut,
   ExternalLink,
   Tags,
+  BarChart3,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { post } from "@/data/api";
-import { clearAdminCookie, STORAGE_TOKEN_KEY } from "@/lib/auth";
+import { clearAdminSession } from "@/lib/auth";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 
@@ -26,6 +28,7 @@ const navigation = [
   { name: "Blog", href: "/admin/blogs", icon: FileText, match: "prefix" },
   { name: "Projects", href: "/admin/projects", icon: Briefcase, match: "prefix" },
   { name: "Pricing", href: "/admin/pricing", icon: Tags, match: "prefix" },
+  { name: "Hero Stats", href: "/admin/stats", icon: BarChart3, match: "prefix" },
   { name: "Admins", href: "/admin/admins", icon: Users, match: "prefix" },
   { name: "Messages", href: "/admin/messages", icon: MessageSquare, match: "prefix" },
 ];
@@ -38,6 +41,7 @@ function isActivePath(pathname, href, mode) {
 export function AdminSidebarNav({ className, onNavigate }) {
   const pathname = usePathname();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [username, setUsername] = useState("");
 
   useEffect(() => {
@@ -45,14 +49,14 @@ export function AdminSidebarNav({ className, onNavigate }) {
   }, []);
   const handleLogout = async () => {
     try {
-      await post("/api/admin/logout", {});
+      await post("/api/auth/logout", {});
     } catch {
       /* still clear local session */
     }
-    clearAdminCookie(STORAGE_TOKEN_KEY);
-    clearAdminCookie("username");
+    clearAdminSession();
+    queryClient.clear();
     toast.message("Signed out");
-    router.replace("/admin/login");
+    router.replace("/login");
     router.refresh();
   };
 

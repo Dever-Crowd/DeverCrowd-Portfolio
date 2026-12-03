@@ -1,16 +1,14 @@
-const Project = require("../models/project.schema");
 const httpResponse = require("../utils/httpResponse");
-const errorHandler = require("../utils/errorHandler");
 const asyncWrapper = require("../middlewares/asyncWrapper");
+const projectService = require("../services/project.service");
 
-// GET all projects with pagination
-const getProjects = asyncWrapper(async (req, res, next) => {
-  const limit = parseInt(req.query.limit) || 10;
-  const page = parseInt(req.query.page) || 1;
-  const skip = limit * (page - 1);
+const getProjects = asyncWrapper(async (req, res) => {
+  const projects = await projectService.listProjects({
+    page: req.query.page,
+    limit: req.query.limit,
+    isAuthenticated: Boolean(req.user),
+  });
 
-  const projects = await Project.find().limit(limit).skip(skip);
-  
   res.json({
     status: httpResponse.status.ok,
     message: httpResponse.message.getProjects,
@@ -18,17 +16,11 @@ const getProjects = asyncWrapper(async (req, res, next) => {
   });
 });
 
-// GET single project by ID
-const singleProject = asyncWrapper(async (req, res, next) => {
-  const { id } = req.params;
-  const project = await Project.findById(id);
-  if (!project) {
-    const error = errorHandler.create(
-      httpResponse.message.projectNotFound,
-      httpResponse.status.notfound,
-    );
-    return next(error);
-  }  
+const singleProject = asyncWrapper(async (req, res) => {
+  const project = await projectService.getProjectById(req.params.id, {
+    isAuthenticated: Boolean(req.user),
+  });
+
   res.json({
     status: httpResponse.status.ok,
     message: httpResponse.message.getProject,
@@ -36,45 +28,12 @@ const singleProject = asyncWrapper(async (req, res, next) => {
   });
 });
 
-// CREATE project
-const createProject = asyncWrapper(async (req, res, next) => {
-  const {
-    title,
-    description,
-    timeToFinish,
-    client,
-    status,
-    category,
-    cost,
-    timeSpend,
-    stack,
-    scope,
-    industry,
-    live,
-    github,
-  } = req.body;
-
-  const pic = req.file ? req.file.path : null;
-
-  const project = new Project({
-    title,
-    description,
-    timeToFinish,
-    client,
-    status,
-    category,
-    cost,
-    timeSpend,
-    pic,
-    stack,
-    scope,
-    industry,
-    live,
-    github,
-  });
-  console.log(project);
-
-  await project.save();
+const createProject = asyncWrapper(async (req, res) => {
+  const project = await projectService.createProject(
+    req.body,
+    req.files,
+    req.file
+  );
 
   res.status(201).json({
     status: httpResponse.status.created,
@@ -83,52 +42,13 @@ const createProject = asyncWrapper(async (req, res, next) => {
   });
 });
 
-// UPDATE project
-const updateProject = asyncWrapper(async (req, res, next) => {
-  const id = req.params.id;
-
-  const {
-    title,
-    description,
-    timeToFinish,
-    client,
-    status,
-    category,
-    cost,
-    timeSpend,
-    stack,
-    scope,
-    industry,
-    live,
-    github,
-  } = req.body;
-
-  const project = await Project.findById(id);
-  if (!project) {
-    const error = errorHandler.create(
-      httpResponse.message.projectNotFound,
-      httpResponse.status.notfound,
-    );
-    return next(error);
-  }
-
-  // تحديث الحقول فقط إذا تم إرسالها
-  project.title = title ?? project.title;
-  project.description = description ?? project.description;
-  project.pic = req.file?.path ?? project.pic;
-  project.timeToFinish = timeToFinish ?? project.timeToFinish;
-  project.client = client ?? project.client;
-  project.status = status ?? project.status;
-  project.category = category ?? project.category;
-  project.cost = cost ?? project.cost;
-  project.timeSpend = timeSpend ?? project.timeSpend;
-  project.stack = stack ?? project.stack;
-  project.scope = scope ?? project.scope;
-  project.industry = industry ?? project.industry;
-  project.live = live ?? project.live;
-  project.github = github ?? project.github;
-
-  await project.save();
+const updateProject = asyncWrapper(async (req, res) => {
+  const project = await projectService.updateProject(
+    req.params.id,
+    req.body,
+    req.files,
+    req.file
+  );
 
   res.json({
     status: httpResponse.status.ok,
@@ -137,18 +57,8 @@ const updateProject = asyncWrapper(async (req, res, next) => {
   });
 });
 
-// DELETE project
-const delProject = asyncWrapper(async (req, res, next) => {
-  const id = req.params.id;
-  const deletedproject = await Project.findByIdAndDelete(id);
-
-  if (!deletedproject) {
-    const error = errorHandler.create(
-      httpResponse.message.projectNotFound,
-      httpResponse.status.notfound,
-    );
-    return next(error);
-  }  
+const delProject = asyncWrapper(async (req, res) => {
+  await projectService.deleteProject(req.params.id);
 
   res.json({
     status: httpResponse.status.ok,

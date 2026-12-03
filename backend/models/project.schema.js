@@ -13,6 +13,10 @@ const projectSchema = mongoose.Schema({
     type: String,
     required: true,
   },
+  images: {
+    type: [String],
+    default: [],
+  },
   timeToFinish: {
     type: String,
     required: true,
@@ -68,5 +72,8 @@ const projectSchema = mongoose.Schema({
     required: false,
   },
 }, { timestamps: true }); // إضافة timestamps لمتابعة الإنشاء والتعديل
+
+projectSchema.index({ status: 1, createdAt: -1 });
+projectSchema.index({ category: 1, status: 1 });
 
 module.exports = mongoose.model("Project", projectSchema, "projects");

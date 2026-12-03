@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { ClipLoader } from "react-spinners";
 import LightRaysCSS from "@/components/shared/LightRaysCSS";
 import P from "@/components/ui/P";
+import { useHeroStats, DEFAULT_HERO_STATS } from "@/hooks/useStats";
 
 const CountUp = dynamic(() => import("@/components/ui/CountUp"), {
   loading: () => (
@@ -21,13 +22,6 @@ interface Stat {
   to: number;
   label: string;
 }
-
-const stats: Stat[] = [
-  { to: 5, label: "Projects" },
-  { to: 3, label: "Customers" },
-  { to: 4, label: "YrsExp" },
-  { to: 3, label: "Industries" },
-];
 
 const containerVariants = {
   hidden: {},
@@ -45,6 +39,13 @@ const MotionP = motion.create(P);
 
 const Hero = () => {
   const t = useTranslations("Hero");
+const { data: heroStats = DEFAULT_HERO_STATS } = useHeroStats();
+  const stats: Stat[] = [
+    { to: heroStats.projects, label: "Projects" },
+    { to: heroStats.customers, label: "Customers" },
+    { to: heroStats.yrsExp, label: "YrsExp" },
+    { to: heroStats.industries, label: "Industries" },
+  ];
 
   return (
     <motion.section

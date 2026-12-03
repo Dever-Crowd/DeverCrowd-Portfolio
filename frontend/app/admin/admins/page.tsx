@@ -16,6 +16,7 @@ import { AdminLoader } from "@/components/admin/AdminLoader";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { cn } from "@/lib/utils";
 import { useAdmins, useRegisterAdmin, useDeleteAdmin, type RegisterAdminInput } from "@/hooks/useAdmins";
+import { getCurrentAdminId } from "@/lib/auth";
 import { mediaUrl } from "@/lib/mediaUrl";
 
 const roleBadge = (role: string): string => {
@@ -55,6 +56,8 @@ export default function AdminAdminsPage() {
   const { data: admins = [], isLoading, isError } = useAdmins();
   const registerAdmin = useRegisterAdmin();
   const deleteAdmin = useDeleteAdmin();
+  const currentAdminId = getCurrentAdminId();
+  const isDeletingSelf = Boolean(confirmDeleteId && currentAdminId === confirmDeleteId);
 
   const filtered = admins.filter((a) =>
     [a.username, a.nickname, a.email, a.role].some((f) =>
@@ -184,7 +187,11 @@ export default function AdminAdminsPage() {
       <Dialog open={!!confirmDeleteId} onOpenChange={(o) => !o && setConfirmDeleteId(null)}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader><DialogTitle>Delete admin?</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">This action cannot be undone.</p>
+          <p className="text-sm text-muted-foreground">
+            {isDeletingSelf
+              ? "You are deleting your own account. You will be signed out immediately and this action cannot be undone."
+              : "This action cannot be undone."}
+          </p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmDeleteId(null)}>Cancel</Button>
             <Button

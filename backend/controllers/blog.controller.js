@@ -6,50 +6,63 @@ const errorHandler = require("../utils/errorHandler.js");
 const Log = require("../models/log.schema");
 const generateUniqueSlug = require("../utils/generateSlug.js");
 const sortBlogs = require("../utils/SortingBlogs.js");
+const cache = require("../utils/cache");
+const { deleteCloudinaryAssets } = require("../utils/cloudinaryMedia");
+
+const PUBLIC_BLOGS_CACHE_PREFIX = "cache:blogs:public:";
 
 const getAllBlogs = asyncwrapper(async (req, res, next) => {
-  const limit = parseInt(req.query.limit, 10) || 6;
-  const page = parseInt(req.query.page, 10) || 1;
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 6, 1), 50);
+  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
   const skip = limit * (page - 1);
 
   const isAuthenticated = Boolean(req.user);
-  const query = isAuthenticated ? {} : { status: "published" };
 
-  const blogs = await Blog.find(query)
-    .sort({ createdAt: -1 })
-    .limit(limit)
-    .skip(skip)
-    .lean();
+  const fetchBlogs = async () => {
+    const query = isAuthenticated ? {} : { status: "published" };
+    const blogs = await Blog.find(query)
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .skip(skip)
+      .lean();
+    return sortBlogs(blogs) || [];
+  };
 
-  const sortedBlogs = sortBlogs(blogs);
+  const sortedBlogs = isAuthenticated
+    ? await fetchBlogs()
+    : await cache.getOrSet(
+        `${PUBLIC_BLOGS_CACHE_PREFIX}${page}:${limit}`,
+        180,
+        fetchBlogs
+      );
 
   res.json({
     status: httpResponse.status.ok,
-    message: httpResponse.message.getAllBlogs,
-    data: { blogs: sortedBlogs || [] },
+    message: httpResponse.message.getBlogs,
+    data: { blogs: sortedBlogs },
   });
 });
 
 const getSingleBlog = asyncwrapper(async (req, res, next) => {
   const slug = req.params.slug;
-
   const isAuthenticated = Boolean(req.user);
 
-  console.log(slug);
   const blog = await Blog.findOne({ slug });
   if (!blog) {
-    const error = errorHandler.create({
-      status: httpResponse.status.notfound,
-      message: httpResponse.message.blogNotFound,
-    });
-    return next(error);
+    return next(
+      errorHandler.create(
+        httpResponse.message.blogNotFound,
+        httpResponse.status.notfound
+      )
+    );
   }
   if (!isAuthenticated && blog.status !== "published") {
-    const error = errorHandler.create({
-      status: httpResponse.status.notfound,
-      message: httpResponse.message.blogNotFound,
-    });
-    return next(error);
+    return next(
+      errorHandler.create(
+        httpResponse.message.blogNotFound,
+        httpResponse.status.notfound
+      )
+    );
   }
   if (
     (!isAuthenticated || req.user.id !== blog.writer_id.toString()) &&
@@ -61,7 +74,7 @@ const getSingleBlog = asyncwrapper(async (req, res, next) => {
   await blog.save();
   res.json({
     status: httpResponse.status.ok,
-    message: httpResponse.message.SingleBlogDetails,
+    message: httpResponse.message.getBlogs,
     data: { blog },
   });
 });
@@ -70,10 +83,12 @@ const createBlog = asyncwrapper(async (req, res, next) => {
   const { title, subtitle, category, status, slug, body, tags } = req.body;
 
   if (!title || !body) {
-    return res.status(400).json({
-      status: httpResponse.status.badRequest,
-      message: "Title and body are required",
-    });
+    return next(
+      errorHandler.create(
+        "Title and body are required",
+        httpResponse.status.badrequest
+      )
+    );
   }
 
   const blog = new Blog({
@@ -82,7 +97,7 @@ const createBlog = asyncwrapper(async (req, res, next) => {
     subtitle,
     category,
     body,
-    slug: slug || (await generateUniqueSlug(title)),
+    slug: await generateUniqueSlug(slug || title),
     writer_name: req.user.username,
     writer_id: req.user.id,
     writer_pic: req.user.pic,
@@ -91,15 +106,15 @@ const createBlog = asyncwrapper(async (req, res, next) => {
     tags: Array.isArray(tags) ? tags : tags ? [tags] : [],
   });
 
-  
   await blog.save();
-  
+
   const log = new Log({
     user_id: req.user.id,
     log_for: "Blog",
     description: `${blog.title} Created By ${req.user.username}`
-  })
-  await log.save()
+  });
+  await log.save();
+  await cache.invalidatePrefix(PUBLIC_BLOGS_CACHE_PREFIX);
   res.json({
     status: httpResponse.status.ok,
     message: httpResponse.message.createBlog,
@@ -109,20 +124,32 @@ const createBlog = asyncwrapper(async (req, res, next) => {
 
 const modifyBlog = asyncwrapper(async (req, res, next) => {
   const slug = req.params.slug;
-  const { title, subtitle, category, tags, body, status } =
-    req.body;
+  const { title, subtitle, category, tags, body, status } = req.body;
 
   let blog = await Blog.findOne({ slug });
 
   if (!blog) {
-    const error = errorHandler.create({
-      status: httpResponse.status.notfound,
-      message: httpResponse.message.blogNotFound,
-    });
-    return next(error);
+    return next(
+      errorHandler.create(
+        httpResponse.message.blogNotFound,
+        httpResponse.status.notfound
+      )
+    );
   }
 
+  if (
+    blog.writer_id.toString() !== String(req.user.id) &&
+    !["CEO", "CTO"].includes(req.user.role)
+  ) {
+    return next(
+      errorHandler.create(
+        httpResponse.message.unauthorized,
+        httpResponse.status.unauthorized
+      )
+    );
+  }
 
+  const previousImage = blog.featured_image;
   const updates = {
     status,
     subtitle,
@@ -143,13 +170,17 @@ const modifyBlog = asyncwrapper(async (req, res, next) => {
   }
   await blog.save();
 
+  if (req.file && previousImage && previousImage !== req.file.path) {
+    void deleteCloudinaryAssets(previousImage);
+  }
+
   const log = new Log({
     user_id: req.user.id,
     log_for: "Blog",
     description: `${blog.title} Updated By ${req.user.username}`
-  })
-  await log.save()
-
+  });
+  await log.save();
+  await cache.invalidatePrefix(PUBLIC_BLOGS_CACHE_PREFIX);
 
   res.json({
     status: httpResponse.status.ok,
@@ -164,20 +195,38 @@ const deleteBlog = asyncwrapper(async (req, res, next) => {
   let blog = await Blog.findOne({ slug });
 
   if (!blog) {
-    const error = errorHandler.create({
-      status: httpResponse.status.notfound,
-      message: httpResponse.message.blogNotFound,
-    });
-    return next(error);
+    return next(
+      errorHandler.create(
+        httpResponse.message.blogNotFound,
+        httpResponse.status.notfound
+      )
+    );
   }
 
+  if (
+    blog.writer_id.toString() !== String(req.user.id) &&
+    !["CEO", "CTO"].includes(req.user.role)
+  ) {
+    return next(
+      errorHandler.create(
+        httpResponse.message.unauthorized,
+        httpResponse.status.unauthorized
+      )
+    );
+  }
+
+  const removedImage = blog.featured_image;
   await blog.deleteOne();
+  if (removedImage) {
+    void deleteCloudinaryAssets(removedImage);
+  }
   const log = new Log({
     user_id: req.user.id,
     log_for: "Blog",
     description: `${blog.title} Deleted By ${req.user.username}`
-  })
-  await log.save()
+  });
+  await log.save();
+  await cache.invalidatePrefix(PUBLIC_BLOGS_CACHE_PREFIX);
 
   res.sendStatus(httpResponse.status.noContent);
 });
@@ -185,34 +234,34 @@ const deleteBlog = asyncwrapper(async (req, res, next) => {
 const addLike = asyncwrapper(async (req, res, next) => {
   const slug = req.params.slug;
   const ip = req.ip;
-  const userAgent = req.headers["user-agent"];
+  const userAgent = req.headers["user-agent"] || "unknown";
   const blog = await Blog.findOne({ slug });
-  const userId = req.user ? req.user.id : null;
 
   if (!blog) {
-    const error = errorHandler.create({
-      status: httpResponse.status.notfound,
-      message: httpResponse.message.blogNotFound,
-    });
-    return next(error);
+    return next(
+      errorHandler.create(
+        httpResponse.message.blogNotFound,
+        httpResponse.status.notfound
+      )
+    );
   }
 
   if (blog.status !== "published") {
-    const error = errorHandler.create({
-      status: httpResponse.status.badrequest,
-      message: httpResponse.message.blogNotPublished,
-    });
-    return next(error);
+    return next(
+      errorHandler.create(
+        httpResponse.message.blogNotPublished,
+        httpResponse.status.badrequest
+      )
+    );
   }
 
   const alreadyLiked = blog.likes.some(
-    (like) => like.ip === ip || like.userAgent === userAgent,
+    (like) => like.ip === ip && like.userAgent === userAgent
   );
-
 
   if (alreadyLiked) {
     blog.likes = blog.likes.filter(
-      (like) => like.ip !== ip && like.userAgent !== userAgent,
+      (like) => !(like.ip === ip && like.userAgent === userAgent)
     );
     await blog.save();
     res.json({
@@ -220,7 +269,7 @@ const addLike = asyncwrapper(async (req, res, next) => {
       message: httpResponse.message.likeRemoved,
       data: { totalLikes: blog.likes.length, liked: false },
     });
-    return
+    return;
   }
 
   blog.likes.push({ ip, userAgent });

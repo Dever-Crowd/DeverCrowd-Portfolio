@@ -77,7 +77,7 @@ export function useAdminPricingPlans() {
 
             if (res.status === 401) {
                 toast.error("Session expired — please login again");
-                router.push("/admin/login");
+                router.push("/login");
                 throw new Error("Unauthorized");
             }
 

@@ -9,8 +9,13 @@ const generateJWT = async (payload) => {
 }; 
 
 const blacklistJWT = async (token) => {
+  if (!token) return;
   try {
-    const expiresIn = 60 * 60;
+    const decoded = jwt.decode(token);
+    const nowSec = Math.floor(Date.now() / 1000);
+    const remainingSec =
+      decoded && typeof decoded.exp === "number" ? decoded.exp - nowSec : 0;
+    const expiresIn = remainingSec > 0 ? remainingSec : 60 * 60;
     await redis.set(`blacklist:${token}`, "1", {
       EX: expiresIn,
     });

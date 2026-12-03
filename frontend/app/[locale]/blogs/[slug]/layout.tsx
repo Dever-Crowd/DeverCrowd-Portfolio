@@ -2,11 +2,11 @@ import { Metadata } from "next";
 import { constructMetadata } from "@/lib/constructMetadata";
 
 type Props = {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ slug: string; locale: string }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
+  const { slug, locale } = await params;
   
   try {
     const backendUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
@@ -37,6 +37,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: blog.title,
       description: blog.subtitle || blog.body?.substring(0, 160).replace(/<[^>]*>?/gm, ''),
       image,
+      locale,
+      path: `/blogs/${slug}`,
     });
   } catch (error) {
     console.error("Error generating metadata for blog", error);

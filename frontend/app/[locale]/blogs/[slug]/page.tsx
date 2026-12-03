@@ -70,22 +70,13 @@ export default function BlogPage() {
   const [liked, setLiked] = useState(false);
   const [readProgress, setReadProgress] = useState(0);
   const articleRef = useRef<HTMLElement>(null);
-  const [ip, setIp] = useState("");
 
   useEffect(() => {
-    const getIP = async () => {
-      try {
-        const res = await fetch("https://api.ipify.org?format=json");
-        const data: { ip: string } = await res.json();
-        setIp(data.ip);
-      } catch (err) {
-        setIp("Failed to get IP");
-      }
-    };
-
-    getIP();
-  }, []);
-
+    try {
+      const saved = localStorage.getItem(`blog_liked:${slug}`);
+      if (saved === "1") setLiked(true);
+    } catch {}
+  }, [slug]);
 
   useEffect(() => {
     async function fetchBlog() {
@@ -93,7 +84,6 @@ export default function BlogPage() {
         const res = await get<{ blog: Blog }>(`/api/blogs/${slug}`);
         if (!res.ok) throw new Error(res.message);
         const data = res.data as { blog: Blog };
-        console.log(data.blog.likes, 0);
         setBlog(data.blog);
         setLikes(data.blog.likes?.length ?? 0);
       } catch {
@@ -104,11 +94,6 @@ export default function BlogPage() {
     }
     fetchBlog();
   }, [slug]);
-
-  useEffect(() => {
-    if (!blog?.likes || !ip ) return;
-    setLiked(isIPExists(blog.likes, ip));
-  }, [blog, ip]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -126,8 +111,13 @@ export default function BlogPage() {
     try {
       const res = await post<LikeResponse>(`/api/blogs/${slug}/like`, {});
       if (!res.ok) throw new Error();
+      const nextLiked = res.data?.liked ?? false;
       setLikes(res.data?.totalLikes ?? 0);
-      setLiked(res.data?.liked ?? false);
+      setLiked(nextLiked);
+      try {
+        if (nextLiked) localStorage.setItem(`blog_liked:${slug}`, "1");
+        else localStorage.removeItem(`blog_liked:${slug}`);
+      } catch {}
     } catch {
       /* silent */
     }

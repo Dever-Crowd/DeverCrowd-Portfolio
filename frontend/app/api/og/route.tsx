@@ -11,10 +11,10 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     
-    // Dynamic values from URL
-    const title = searchParams.get('title') || 'DeverCrowd';
-    const subtitle = searchParams.get('subtitle') || 'Digital products & web development';
-    const type = searchParams.get('type') || 'Article'; // 'Blog', 'Project', etc.
+    // Dynamic bounded values from URL
+    const title = (searchParams.get('title') || 'DeverCrowd').slice(0, 100);
+    const subtitle = (searchParams.get('subtitle') || 'Digital products & web development').slice(0, 180);
+    const type = (searchParams.get('type') || 'Article').slice(0, 30); // 'Blog', 'Project', etc.
 
     // Fetch fonts concurrently
     const [poppinsBold, poppinsRegular] = await Promise.all([

@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { get, post, del } from "@/data/api";
+import { clearAdminSession, getCurrentAdminId } from "@/lib/auth";
 import { toast } from "sonner";
 
 export interface Admin {
@@ -23,6 +25,24 @@ export interface RegisterAdminInput {
     role: string;
     pic: File | null;
 }
+
+export interface PublicTeamMember {
+    _id: string;
+    nickname: string;
+    role: string;
+    pic: string;
+}
+
+export const usePublicTeam = () =>
+    useQuery({
+        queryKey: ["public-team"],
+        queryFn: async () => {
+            const res = await get<{ admins: PublicTeamMember[] }>("/api/auth/team");
+            if (!res.ok) throw new Error(res.message || "Failed to load team");
+            return res.data?.admins ?? [];
+        },
+        staleTime: 1000 * 60 * 5,
+    });
 
 export const useAdmins = () =>
     useQuery({
@@ -64,13 +84,29 @@ export const useRegisterAdmin = () => {
 
 export const useDeleteAdmin = () => {
     const queryClient = useQueryClient();
+    const router = useRouter();
+
     return useMutation({
         mutationFn: async (id: string) => {
-            const res = await del(`/api/admin/profiles/${id}`);
+            const currentAdminId = getCurrentAdminId();
+            const res = await del<{ data?: { deletedSelf?: boolean } }>(
+                `/api/admin/profiles/${id}`
+            );
             if (!res.ok) throw new Error(res.message || "Failed to delete admin");
-            return res;
+            const deletedSelf =
+                Boolean(res.data?.data?.deletedSelf) ||
+                (currentAdminId !== null && currentAdminId === id);
+            return { res, deletedSelf };
         },
-        onSuccess: () => {
+        onSuccess: ({ deletedSelf }) => {
+            if (deletedSelf) {
+                clearAdminSession();
+                queryClient.clear();
+                toast.success("Your account was deleted. You have been signed out.");
+                router.replace("/login");
+                router.refresh();
+                return;
+            }
             queryClient.invalidateQueries({ queryKey: ["admins"] });
             toast.success("Admin deleted");
         },

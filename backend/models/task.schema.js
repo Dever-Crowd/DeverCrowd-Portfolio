@@ -43,4 +43,6 @@ const taskSchema = mongoose.Schema(
   { timestamps: true }
 );
 
+taskSchema.index({ assignedTo: 1, status: 1, deadline: 1 });
+
 module.exports = mongoose.model("Task", taskSchema, "tasks");

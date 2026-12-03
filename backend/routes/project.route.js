@@ -9,27 +9,38 @@ const upload = require("../middlewares/upload");
 
 const { check } = require("express-validator");
 
+const projectUpload = upload.fields([
+  { name: "pic", maxCount: 1 },
+  { name: "images", maxCount: 15 },
+]);
+
 router
   .route("/")
   .get(auth.isauth, projectController.getProjects)
   .post(
     auth.verifyToken,
     auth.allowedTo(roles.ceo, roles.cto),
-    upload.single("pic"),
+    projectUpload,
     projectController.createProject,
   );
 
 router
   .route("/:id")
-  .get(projectController.singleProject)
+  .get(
+    validatorMiddleware.validateMongoId("id"),
+    auth.isauth,
+    projectController.singleProject,
+  )
   .patch(
     auth.verifyToken,
+    validatorMiddleware.validateMongoId("id"),
     auth.allowedTo(roles.ceo, roles.cto),
-    upload.single("pic"),
+    projectUpload,
     projectController.updateProject,
   )
   .delete(
     auth.verifyToken,
+    validatorMiddleware.validateMongoId("id"),
     auth.allowedTo(roles.ceo, roles.cto),
     projectController.delProject,
   );

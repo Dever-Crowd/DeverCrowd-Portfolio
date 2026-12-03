@@ -1,6 +1,6 @@
 "use client";
 export const dynamic = 'force-dynamic';
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Select from "react-select";
 import { Input } from "@/components/ui/input";
@@ -12,8 +12,13 @@ import { post } from "@/data/api";
 import { getAdminSelectStyles } from "@/lib/admin-react-select";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import {
+  ProjectImagesManager,
+  appendProjectImagesToFormData,
+  revokeProjectImagePreviews,
+} from "@/components/admin/ProjectImagesManager";
 import { Loader2, X } from "lucide-react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 const statusOptions = [
   { value: "pending", label: "Pending" },
@@ -81,11 +86,10 @@ function TagsInput({ value, onChange, placeholder }) {
 
 export default function AdminAddProjectPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [form, setForm] = useState({
     title: "",
     description: "",
-    pic: null,
-    picPreview: null,
     timeToFinish: "",
     client: "",
     status: "pending",
@@ -98,20 +102,19 @@ export default function AdminAddProjectPage() {
     live: "",
     github: "",
   });
+  const [imageItems, setImageItems] = useState([]);
+  const imageItemsRef = useRef(imageItems);
+  imageItemsRef.current = imageItems;
+
+  useEffect(() => {
+    return () => revokeProjectImagePreviews(imageItemsRef.current);
+  }, []);
+
   const [errors, setErrors] = useState({});
 
   const handleChange = (e) => {
-    const { name, value, files } = e.target;
-    if (name === "pic") {
-      const file = files?.[0] || null;
-      setForm((prev) => ({
-        ...prev,
-        pic: file,
-        picPreview: file ? URL.createObjectURL(file) : null,
-      }));
-    } else {
-      setForm((prev) => ({ ...prev, [name]: value }));
-    }
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const validate = () => {
@@ -125,7 +128,7 @@ export default function AdminAddProjectPage() {
     if (!form.client || form.client.length < 2 || form.client.length > 50 || !/^[a-zA-Z0-9\s]+$/.test(form.client))
       errs.client = "Client must be 2–50 alphanumeric characters";
     if (!["pending", "in progress", "review", "completed"].includes(form.status)) errs.status = "Invalid status";
-    if (!form.pic) errs.pic = "Image is required";
+    if (imageItems.length === 0) errs.images = "At least one project image is required";
     if (!form.category || form.category.length < 2 || form.category.length > 50 || !/^[a-zA-Z0-9\s]+$/.test(form.category))
       errs.category = "Invalid category";
     if (!form.cost || Number.isNaN(Number(form.cost))) errs.cost = "Cost must be a number";
@@ -144,7 +147,8 @@ export default function AdminAddProjectPage() {
       if (!res.ok) throw new Error(res.message || "Could not create project");
       return res;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["projects"] });
       toast.success("Project created");
       router.push("/admin/projects");
     },
@@ -163,7 +167,7 @@ export default function AdminAddProjectPage() {
     const formData = new FormData();
     formData.append("title", form.title);
     formData.append("description", form.description);
-    formData.append("pic", form.pic);
+    appendProjectImagesToFormData(formData, imageItems);
     formData.append("timeToFinish", form.timeToFinish);
     formData.append("client", form.client);
     formData.append("status", form.status);
@@ -179,13 +183,11 @@ export default function AdminAddProjectPage() {
     mutation.mutate(formData);
   };
 
-  const fieldClass = "space-y-2";
-
   return (
     <div className="space-y-8 p-4 sm:p-6 lg:p-8">
       <AdminPageHeader
         title="New project"
-        description="Upload a cover image and fill project details. Submits as multipart/form-data to POST /api/projects."
+        description="Upload project screenshots (web & mobile) and fill project details. Submits as multipart/form-data to POST /api/projects."
       />
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -262,9 +264,17 @@ export default function AdminAddProjectPage() {
             <FormField label="Description" error={errors.description}>
               <Textarea id="description" name="description" rows={8} value={form.description} onChange={handleChange} className="min-h-[200px] resize-y" />
             </FormField>
-            <FormField label="Cover image" error={errors.pic}>
-              <Input id="pic" name="pic" type="file" accept="image/*" onChange={handleChange} />
-              {form.picPreview && <img src={form.picPreview} alt="Preview" className="mt-2 max-h-40 object-cover rounded" />}
+            <FormField label="Project images" error={errors.images}>
+              <ProjectImagesManager
+                items={imageItems}
+                onChange={(next) => {
+                  setImageItems(next);
+                  if (next.length > 0 && errors.images) {
+                    setErrors((prev) => ({ ...prev, images: undefined }));
+                  }
+                }}
+                error={errors.images}
+              />
             </FormField>
           </CardContent>
         </Card>
@@ -273,9 +283,9 @@ export default function AdminAddProjectPage() {
           <Button type="button" variant="outline" onClick={() => router.back()}>
             Cancel
           </Button>
-          <Button type="submit" disabled={mutation.isLoading} className="min-w-[140px] gap-2">
-            {mutation.isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {mutation.isLoading ? "Saving…" : "Create project"}
+          <Button type="submit" disabled={mutation.isPending} className="min-w-[140px] gap-2">
+            {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {mutation.isPending ? "Saving…" : "Create project"}
           </Button>
         </div>
       </form>

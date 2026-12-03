@@ -4,10 +4,26 @@ const httpResponse = require("../utils/httpResponse");
 const asyncWrapper = require("../middlewares/asyncWrapper");
 const Admin = require("../models/admin.schema");
 const { blacklistJWT } = require("../utils/JWThandler");
+const cache = require("../utils/cache");
+const { invalidateAdminSessionCache } = require("../middlewares/auth");
+
+const PUBLIC_TEAM_CACHE_KEY = "cache:team:public";
+
+const getPublicTeam = asyncWrapper(async (req, res) => {
+  const admins = await cache.getOrSet(PUBLIC_TEAM_CACHE_KEY, 300, () =>
+    Admin.find().limit(50).select("_id nickname role pic").lean()
+  );
+
+  res.json({
+    status: httpResponse.status.ok,
+    message: httpResponse.message.getAllUsers,
+    data: { admins },
+  });
+});
 
 const getAllProfiles = asyncWrapper(async (req, res, next) => {
-  const limit = req.query.limit || 100;
-  const page = req.query.page || 1;
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 100);
+  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
   const skip = limit * (page - 1);
   const admins = await Admin.find()
     .limit(limit)
@@ -70,27 +86,41 @@ const editProfile = asyncWrapper(async (req, res, next) => {
 
 const deleteProfile = asyncWrapper(async (req, res, next) => {
   const id = req.params.id;
-  console.log(id);
 
   const profile = await Admin.findById(id);
   if (!profile) {
     return next(
       errorHandler.create(
-        "Profile not found",
-        httpResponse.status.deleteProfile,
+        httpResponse.message.userNotFound,
+        httpResponse.status.notfound,
       ),
     );
   }
-  await blacklistJWT(profile.token);
+
+  const isSelfDelete = String(req.user?.id) === String(profile._id);
+
+  if (profile.token) {
+    await blacklistJWT(profile.token);
+  }
+  if (isSelfDelete && req.headers.authorization) {
+    await blacklistJWT(req.headers.authorization);
+  }
+
   await Admin.findByIdAndDelete(id);
+  await Promise.all([
+    invalidateAdminSessionCache(id),
+    cache.delKeys(PUBLIC_TEAM_CACHE_KEY),
+  ]);
+
   res.json({
     status: httpResponse.status.ok,
     message: "Profile deleted",
-    data: null,
+    data: { deletedSelf: isSelfDelete },
   });
 });
 
 module.exports = {
+  getPublicTeam,
   getAllProfiles,
   getSingleProfile,
   deleteProfile

@@ -58,15 +58,17 @@ export default function ContactForm() {
 
   const validateForm = (): FormErrors => {
     const newErrors: FormErrors = {};
-    if (!form.name.trim()) newErrors.name = "Name is required.";
-    if (!form.email.trim()) newErrors.email = "Email is required.";
-    else if (!/^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/.test(form.email)) newErrors.email = "Invalid email format.";
-    if (!form.phoneNumber.trim()) newErrors.phoneNumber = "Phone number is required.";
-    else if (!/^(?:\+?\d{9,15}|0\d{8,14})$/.test(form.phoneNumber)) newErrors.phoneNumber = "Invalid phone number.";
-    if (!form.title.trim()) newErrors.title = "Title is required.";
-    if (!form.knownBy.trim()) newErrors.knownBy = "This field is required.";
-    if (!form.requestedServices.trim()) newErrors.requestedServices = "Please select a service.";
-    if (!form.message.trim() || form.message.length < 10) newErrors.message = "Message must be at least 10 characters.";
+    if (!form.name.trim()) newErrors.name = t("form.form_errors.name");
+    if (!form.email.trim() || !/^[\w-.]+@([\w-]+\.)+[\w-]{2,10}$/.test(form.email))
+      newErrors.email = t("form.form_errors.email");
+    if (!form.phoneNumber.trim() || !/^(?:\+?\d{9,15}|0\d{8,14})$/.test(form.phoneNumber))
+      newErrors.phoneNumber = t("form.form_errors.phone");
+    if (!form.title.trim()) newErrors.title = t("form.form_errors.title");
+    if (!form.knownBy.trim()) newErrors.knownBy = t("form.form_errors.known_by");
+    if (!form.requestedServices.trim())
+      newErrors.requestedServices = t("form.form_errors.requested_services");
+    if (!form.message.trim() || form.message.length < 10)
+      newErrors.message = t("form.form_errors.message");
     return newErrors;
   };
 

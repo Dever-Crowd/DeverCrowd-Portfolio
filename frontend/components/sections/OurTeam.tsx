@@ -1,12 +1,12 @@
 "use client";
 import H1 from "@/components/ui/H1";
 import P from "@/components/ui/P";
-import { useAdmins } from "@/hooks/useAdmins";
+import { usePublicTeam } from "@/hooks/useAdmins";
 import TiltedCard from '../shared/TiltedCard';
 import { useTranslations } from "next-intl";
 
 const OurStack = () => {
-    const { data: admins = [] } = useAdmins();
+    const { data: admins = [] } = usePublicTeam();
     const t = useTranslations("OurTeam");
 
     return (
@@ -25,8 +25,8 @@ const OurStack = () => {
                         <TiltedCard
                             key={admin._id}
                             imageSrc={admin.pic}
-                            altText={admin.username}
-                            captionText={admin.username}
+                            altText={admin.nickname}
+                            captionText={admin.nickname}
                             containerHeight="300px"
                             containerWidth="300px"
                             imageHeight="300px"
@@ -43,9 +43,6 @@ const OurStack = () => {
                                         <div className="flex flex-col gap-0.5">
                                             <span className="text-sm font-semibold text-white leading-none">
                                                 {admin.nickname}
-                                            </span>
-                                            <span className="text-[10px] text-white/50 leading-none">
-                                                {admin.email}
                                             </span>
                                         </div>
                                         <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[10px] font-semibold text- uppercase tracking-wide">

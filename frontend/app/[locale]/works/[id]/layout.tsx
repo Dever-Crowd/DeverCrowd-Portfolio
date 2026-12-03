@@ -2,11 +2,11 @@ import { Metadata } from "next";
 import { constructMetadata } from "@/lib/constructMetadata";
 
 type Props = {
-  params: Promise<{ id: string }>;
+  params: Promise<{ id: string; locale: string }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { id } = await params;
+  const { id, locale } = await params;
   
   try {
     const backendUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
@@ -32,12 +32,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     
     // Generate OG image using our dynamic endpoint if pic is unavailable
     const dynamicOgUrl = `/api/og?title=${encodeURIComponent(title)}&subtitle=${encodeURIComponent(subtitle)}&type=Project`;
-    const image = project.pic || dynamicOgUrl;
+    const image = project.pic || project.images?.[0] || dynamicOgUrl;
 
     return constructMetadata({
       title: `${title} | Our Work`,
       description: project.description || `View our project ${title}.`,
       image,
+      locale,
+      path: `/works/${id}`,
     });
   } catch (error) {
     console.error("Error generating metadata for project", error);
