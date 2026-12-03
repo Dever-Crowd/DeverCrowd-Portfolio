@@ -4,7 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { FaEnvelope, FaQuestionCircle } from "react-icons/fa";
 import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
-import LightRaysCSS from "@/components/shared/LightRaysCSS";
+import HeroGlow from "@/components/shared/HeroGlow";
 import CountUp from "@/components/ui/CountUp";
 import P from "@/components/ui/P";
 import { useHeroStats, DEFAULT_HERO_STATS } from "@/hooks/useStats";
@@ -29,9 +29,7 @@ const Hero = () => {
       id="hero"
       className="relative flex justify-center items-center w-full min-h-screen overflow-hidden px-4 sm:px-16 pt-24"
     >
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <LightRaysCSS opacity={0.42} />
-      </div>
+      <HeroGlow />
 
       <div className="relative z-10 flex flex-col items-center justify-center w-full gap-8">
         <h1
