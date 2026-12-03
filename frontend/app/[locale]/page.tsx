@@ -1,23 +1,29 @@
 "use client";
-import About from "@/components/sections/About";
+
+import dynamic from "next/dynamic";
 import Hero from "@/components/sections/Hero";
-import Testomonials from "@/components/sections/Testomonials";
-import OurStack from "@/components/sections/OurStack";
-import OurTeam from "@/components/sections/OurTeam";
 import FloatingNav from "@/components/ui/FloatingNav";
 import { useLenis } from "@/hooks/useLenis";
 
+const About = dynamic(() => import("@/components/sections/About"));
+const OurStack = dynamic(() => import("@/components/sections/OurStack"), {
+  ssr: false,
+});
+const OurTeam = dynamic(() => import("@/components/sections/OurTeam"));
+const Testomonials = dynamic(
+  () => import("@/components/sections/Testomonials")
+);
 
 const HomePage = () => {
   useLenis();
   return (
     <>
-    <FloatingNav />
-    <Hero />
-    <About />
-    {/* <OurStack /> */}
-    <OurTeam />
-    <Testomonials />
+      <FloatingNav />
+      <Hero />
+      <About />
+      <OurStack />
+      <OurTeam />
+      <Testomonials />
     </>
   );
 };

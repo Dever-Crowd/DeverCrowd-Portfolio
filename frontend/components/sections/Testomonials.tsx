@@ -2,7 +2,6 @@
 import H1 from "@/components/ui/H1";
 import P from "@/components/ui/P";
 import testimonials from "@/data/dynamic/testimonials";
-import { useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 // ── نقسم الـ testimonials لشريطين، ولو عددهم قليل نكررهم
@@ -22,7 +21,7 @@ interface TestCardProps {
 }
 
 const TestCard = ({ name, role, image, test }: TestCardProps) => (
-  <div className="group relative flex flex-col gap-4 rounded-2xl border border-white/8 bg-card p-6 transition-all duration-300 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 w-[320px] shrink-0 select-none">
+  <div className="group relative flex flex-col gap-4 rounded-2xl border border-white/8 bg-card p-6 transition-[border-color,box-shadow] duration-300 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 w-[320px] shrink-0 select-none">
 
     {/* Header: صورة + اسم + رول + نجوم */}
     <div className="flex items-center gap-3">
@@ -30,6 +29,10 @@ const TestCard = ({ name, role, image, test }: TestCardProps) => (
         <img
           src={image}
           alt={name}
+          width={44}
+          height={44}
+          loading="lazy"
+          decoding="async"
           className="size-11 rounded-full object-cover ring-2 ring-primary/20"
         />
       </div>
@@ -72,31 +75,18 @@ interface MarqueeRowProps {
 }
 
 const MarqueeRow = ({ items, direction, speed = 40 }: MarqueeRowProps) => {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const locale = useLocale(); // أضف ده
+  const locale = useLocale();
   const isRTL = locale === 'ar';
 
-  const handleMouseEnter = () => {
-    if (trackRef.current) trackRef.current.style.animationPlayState = "paused";
-  };
-  const handleMouseLeave = () => {
-    if (trackRef.current) trackRef.current.style.animationPlayState = "running";
-  };
-
-  const repeated = repeat(items, 4);
+  const repeated = repeat(items, 2);
   const animationName = isRTL
     ? `marquee-${direction}-rtl`
     : `marquee-${direction}`;
 
   return (
-    <div
-      className="relative w-full overflow-hidden"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-    >
+    <div className="relative w-full overflow-hidden">
       <div
-        ref={trackRef}
-        className="marquee-track flex gap-4"
+        className="marquee-track flex gap-4 hover:[animation-play-state:paused]"
         style={{
           width: "max-content",
           animation: `${animationName} ${speed}s linear infinite`,
@@ -120,8 +110,14 @@ const Testimonials = () => {
       className="relative flex w-full flex-col items-center justify-center py-16 overflow-hidden gap-4"
     >
 
-      {/* blur decoration */}
-      <div className="absolute top-1 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[50%] h-96 rounded-full bg-white/5 blur-3xl opacity-90 pointer-events-none z-0" />
+      {/* glow decoration */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[70%] h-96 z-0"
+        style={{
+          background: "radial-gradient(ellipse 60% 60% at 50% 0%, rgba(255,255,255,0.05), transparent 70%)",
+        }}
+      />
 
       <div className="relative z-10 flex flex-col items-center gap-2 px-4 sm:px-16">
         <H1>{t("title")}</H1>

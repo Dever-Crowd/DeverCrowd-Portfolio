@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Link } from "@/i18n/navigation";
 
 import { useLenis } from "@/hooks/useLenis";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 type ServiceType = "all" | "web" | "mobile" | "web+mobile" | "shopify";
@@ -37,7 +37,6 @@ function PlanCard({ plan, index }: { plan: PricingPlan; index: number }) {
 
   return (
     <motion.div
-    dir="ltr"
       key={plan._id}
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
@@ -82,7 +81,7 @@ function PlanCard({ plan, index }: { plan: PricingPlan; index: number }) {
       </div>
 
       {/* Price */}
-      <div className="mb-2">
+      <div className="mb-2" dir="ltr">
         {hasDiscount ? (
           <>
             <p className="text-sm text-muted-foreground line-through mb-1">
@@ -148,8 +147,9 @@ function PlanCard({ plan, index }: { plan: PricingPlan; index: number }) {
 // ─── Page ──────────────────────────────────────────────────────────────────────
 export default function PricingPage() {
   const t = useTranslations("Pricing");
+  const locale = useLocale();
   useLenis();
-  const { data: plans = [], isLoading, isError } = usePublicPricingPlans();
+  const { data: plans = [], isLoading, isError } = usePublicPricingPlans(locale);
 
   const [activeService, setActiveService] = useState<ServiceType>("all");
   const [activeBilling, setActiveBilling] = useState<BillingCycle>("all");
@@ -237,7 +237,7 @@ export default function PricingPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.15 }}
       >
-        <div className="inline- rounded-xl border border-border bg-card p-1 gap-1">
+        <div className="inline-flex rounded-xl border border-border bg-card p-1 gap-1">
           {availableBilling.map((tab) => (
             <button
               key={tab.value}

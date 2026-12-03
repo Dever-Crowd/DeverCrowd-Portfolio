@@ -54,14 +54,14 @@
 
   /* DeverCrowd Brand — Dark Mode */
   --primary-color: #090d0c;
-  --background: #090d0c;
+  --background: #0a0a0a;
   --foreground: #e7eee8;
   --section: #101713;
 
   /* Cards & Popovers */
-  --card: #111915;
+  --card: #111114;
   --card-foreground: #e7eee8;
-  --popover: #17211a;
+  --popover: #070908;
   --popover-foreground: #e7eee8;
 
   /* Primary Buttons */
@@ -97,7 +97,7 @@
   --chart-5: #c2d1c2;
 
   /* Sidebar */
-  --sidebar: #101713;
+  --sidebar: #090a09;
   --sidebar-foreground: #e7eee8;
   --sidebar-primary: #a8bca8;
   --sidebar-primary-foreground: #090d0c;
@@ -487,4 +487,12 @@
 
 [dir="rtl"] body {
   font-family: var(--font-cairo) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bulb-hang-wrap,
+  .marquee-track,
+  .animate-gradient {
+    animation: none !important;
+  }
 }

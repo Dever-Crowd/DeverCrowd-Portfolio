@@ -1,22 +1,33 @@
 "use client";
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
-import dynamicImport  from "next/dynamic";
+import dynamicImport from "next/dynamic";
 import Link from "next/link";
 import { useQueries } from "@tanstack/react-query";
 import { get } from "@/data/api";
 import {
-  Card, CardContent, CardDescription, CardHeader, CardTitle,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
-  Users, FileText, Briefcase, MessageSquare,
-  TrendingUp, CheckSquare, ArrowRight, Tags, Loader2,
+  Users,
+  FileText,
+  Briefcase,
+  MessageSquare,
+  TrendingUp,
+  CheckSquare,
+  ArrowRight,
+  Tags,
+  Loader2,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
-const AdminChartsSection = dynamicImport (() => import("./AdminChartsSection"), {
+const AdminChartsSection = dynamicImport(() => import("./AdminChartsSection"), {
   ssr: false,
   loading: () => (
     <Card className="border-border">
@@ -99,14 +110,20 @@ export default function AdminDashboardPage() {
   const recentBlogs = (blogs.data ?? []).slice(0, 2).map((b: any) => ({
     dot: "bg-[var(--chart-2)]",
     title: `Blog post "${b.title}" — ${b.status}`,
-    time: new Date(b.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+    time: new Date(b.createdAt).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    }),
   }));
 
   // Recent projects for activity feed
   const recentProjects = (projects.data ?? []).slice(0, 2).map((p: any) => ({
     dot: "bg-[var(--chart-1)]",
     title: `Project "${p.title}" added`,
-    time: new Date(p.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+    time: new Date(p.createdAt).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    }),
   }));
 
   const activity = [...recentProjects, ...recentBlogs].slice(0, 4);
@@ -162,7 +179,9 @@ export default function AdminDashboardPage() {
         <Card className="border-border shadow-sm">
           <CardHeader>
             <CardTitle>Recent activity</CardTitle>
-            <CardDescription>Latest updates across projects and content</CardDescription>
+            <CardDescription>
+              Latest updates across projects and content
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {isLoading ? (
@@ -171,13 +190,19 @@ export default function AdminDashboardPage() {
                 Loading activity…
               </div>
             ) : activity.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No recent activity.</p>
+              <p className="text-sm text-muted-foreground">
+                No recent activity.
+              </p>
             ) : (
               activity.map((item, i) => (
                 <div key={i} className="flex gap-3">
-                  <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.dot}`} />
+                  <span
+                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.dot}`}
+                  />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium leading-snug text-foreground">{item.title}</p>
+                    <p className="text-sm font-medium leading-snug text-foreground">
+                      {item.title}
+                    </p>
                     <p className="text-xs text-muted-foreground">{item.time}</p>
                   </div>
                 </div>
@@ -196,14 +221,27 @@ export default function AdminDashboardPage() {
         <CardContent>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             {[
-              { href: "/admin/projects/add", icon: Briefcase, label: "New project" },
+              {
+                href: "/admin/projects/add",
+                icon: Briefcase,
+                label: "New project",
+              },
               { href: "/admin/blogs", icon: FileText, label: "Blog posts" },
               { href: "/admin/pricing", icon: Tags, label: "Pricing" },
               { href: "/admin/admins", icon: Users, label: "Manage admins" },
-              { href: "/admin/messages", icon: MessageSquare, label: "Messages" },
+              {
+                href: "/admin/messages",
+                icon: MessageSquare,
+                label: "Messages",
+              },
               { href: "/admin/services", icon: CheckSquare, label: "Services" },
             ].map((action) => (
-              <Button key={action.href} variant="outline" className="h-auto flex-col gap-2 py-4" asChild>
+              <Button
+                key={action.href}
+                variant="outline"
+                className="h-auto flex-col gap-2 py-4"
+                asChild
+              >
                 <Link href={action.href}>
                   <action.icon className="h-6 w-6 text-primary" />
                   <span>{action.label}</span>

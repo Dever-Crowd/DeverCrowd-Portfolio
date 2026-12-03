@@ -2,7 +2,6 @@
 import { usePathname } from "next/navigation";
 import Header from "@/components/shared/Header";
 import Footer from "@/components/shared/Footer";
-import { SplashGate } from "@/components/shared/SplashGate";
 
 interface MarketingShellProps {
   children: React.ReactNode;
@@ -15,7 +14,7 @@ export function MarketingShell({ children }: MarketingShellProps) {
   if (isAdmin) return <>{children}</>;
 
   return (
-    <SplashGate>
+    <>
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
@@ -24,6 +23,6 @@ export function MarketingShell({ children }: MarketingShellProps) {
         {children}
       </main>
       <Footer />
-    </SplashGate>
+    </>
   );
 }

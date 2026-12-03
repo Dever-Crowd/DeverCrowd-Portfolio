@@ -55,6 +55,12 @@ export default function TiltedCard({
 
   function handleMouse(e: React.MouseEvent<HTMLElement>) {
     if (!ref.current) return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
 
     const rect = ref.current.getBoundingClientRect();
     const offsetX = e.clientX - rect.left - rect.width / 2;
@@ -109,12 +115,14 @@ export default function TiltedCard({
         <motion.img
           src={imageSrc}
           alt={altText}
-          className="absolute top-0 left-0 object-cover rounded-[15px] will-change-transform [transform:translateZ(0)]"
+          loading="lazy"
+          decoding="async"
+          className="absolute top-0 left-0 object-cover rounded-[15px] [transform:translateZ(0)]"
           style={{ width: imageWidth, height: imageHeight }}
         />
 
         {displayOverlayContent && overlayContent && (
-          <motion.div className="absolute bottom-0 left-0 right-0 z-[2] will-change-transform [transform:translateZ(30px)]">
+          <motion.div className="absolute bottom-0 left-0 right-0 z-[2] [transform:translateZ(30px)]">
             {overlayContent}
           </motion.div>
         )}

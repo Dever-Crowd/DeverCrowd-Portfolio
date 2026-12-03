@@ -1,5 +1,6 @@
+"use client";
+
 import { useEffect, useRef } from "react";
-import { useInView, useMotionValue, useSpring } from "framer-motion";
 
 interface CountUpProps {
   to: number;
@@ -14,62 +15,116 @@ interface CountUpProps {
   onEnd?: () => void;
 }
 
+function formatNumber(value: number, separator: string): string {
+  const rounded = Math.round(value);
+  if (!separator) return String(rounded);
+  return rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, separator);
+}
+
 export default function CountUp({
   to,
   from = 0,
   direction = "up",
   delay = 0,
-  duration = 2,
+  duration = 1.2,
   className = "",
   startWhen = true,
   separator = "",
   onStart,
   onEnd,
 }: CountUpProps) {
+  const startVal = direction === "down" ? to : from;
+  const targetVal = direction === "down" ? from : to;
   const ref = useRef<HTMLSpanElement>(null);
-  const motionValue = useMotionValue(direction === "down" ? to : from);
-  const damping = 20 + 40 * (1 / duration);
-  const stiffness = 100 * (1 / duration);
-  const springValue = useSpring(motionValue, { damping, stiffness });
-  const isInView = useInView(ref, { once: true, margin: "0px" });
+  const hasAnimatedRef = useRef(false);
 
   useEffect(() => {
-    if (ref.current) {
-      ref.current.textContent = String(direction === "down" ? to : from);
+    const el = ref.current;
+    if (!el) return;
+
+    if (!startWhen) {
+      el.textContent = formatNumber(startVal, separator);
+      return;
     }
-  }, [from, to, direction]);
 
-  useEffect(() => {
-    if (isInView && startWhen) {
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReducedMotion || startVal === targetVal) {
+      el.textContent = formatNumber(targetVal, separator);
+      return;
+    }
+
+    let rafId = 0;
+    let delayId: ReturnType<typeof setTimeout> | undefined;
+    let observer: IntersectionObserver | undefined;
+
+    const runAnimation = () => {
+      if (hasAnimatedRef.current) return;
+      hasAnimatedRef.current = true;
       onStart?.();
-      const timeoutId = setTimeout(() => {
-        motionValue.set(direction === "down" ? from : to);
-      }, delay * 1000);
-      const durationTimeoutId = setTimeout(() => {
-        onEnd?.();
-      }, delay * 1000 + duration * 1000);
-      return () => {
-        clearTimeout(timeoutId);
-        clearTimeout(durationTimeoutId);
+
+      const totalMs = Math.max(duration * 1000, 100);
+      const startTime = performance.now();
+
+      const tick = (now: number) => {
+        const progress = Math.min((now - startTime) / totalMs, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = startVal + (targetVal - startVal) * eased;
+
+        if (ref.current) {
+          ref.current.textContent = formatNumber(current, separator);
+        }
+
+        if (progress < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          onEnd?.();
+        }
       };
-    }
-  }, [isInView, startWhen, motionValue, direction, from, to, delay, onStart, onEnd, duration]);
 
-  useEffect(() => {
-    const unsubscribe = springValue.on("change", (latest) => {
-      if (ref.current) {
-        const formatted = Intl.NumberFormat("en-US", {
-          useGrouping: !!separator,
-          minimumFractionDigits: 0,
-          maximumFractionDigits: 0,
-        }).format(Number(latest.toFixed(0)));
-        ref.current.textContent = separator
-          ? formatted.replace(/,/g, separator)
-          : formatted;
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const scheduleStart = () => {
+      if (delay > 0) {
+        delayId = setTimeout(runAnimation, delay * 1000);
+      } else {
+        runAnimation();
       }
-    });
-    return () => unsubscribe();
-  }, [springValue, separator]);
+    };
 
-  return <span className={className} ref={ref} />;
+    if (typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            observer?.disconnect();
+            scheduleStart();
+          }
+        },
+        { threshold: 0.1 }
+      );
+      observer.observe(el);
+    } else {
+      scheduleStart();
+    }
+
+    return () => {
+      observer?.disconnect();
+      if (delayId) clearTimeout(delayId);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [startWhen, startVal, targetVal, delay, duration, separator, onStart, onEnd]);
+
+  // Reset if target changes after data loads (e.g. 0 -> actual stat)
+  useEffect(() => {
+    hasAnimatedRef.current = false;
+  }, [targetVal]);
+
+  return (
+    <span className={className} ref={ref}>
+      {formatNumber(targetVal, separator)}
+    </span>
+  );
 }

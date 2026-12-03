@@ -1,58 +1,51 @@
 "use client";
 
-import { useRef } from "react";
-import { motion, useScroll, useTransform } from "motion/react";
 import { useTranslations } from "next-intl";
 
 export default function WorksHero() {
-    const t = useTranslations("Works");
-    const ref = useRef<HTMLDivElement>(null);
-    const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-    const y = useTransform(scrollYProgress, [0, 1], ["0%", "30%"]);
-    const opacity = useTransform(scrollYProgress, [0, 0.6], [1, 0]);
+  const t = useTranslations("Works");
 
-    return (
-        <div ref={ref} className="relative flex h-[50vh] min-h-[320px] items-center justify-center overflow-hidden">
-            <motion.div className="absolute inset-0" style={{ y }}>
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-transparent to-accent/10" />
-                <div
-                    className="absolute inset-0"
-                    style={{
-                        backgroundImage:
-                            "radial-gradient(circle at 20% 50%, rgba(56,101,248,0.15) 0%, transparent 50%), radial-gradient(circle at 80% 50%, rgba(146,56,248,0.1) 0%, transparent 50%)",
-                    }}
-                />
-            </motion.div>
+  return (
+    <div className="relative flex h-[50vh] min-h-[320px] items-center justify-center overflow-hidden">
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-transparent to-accent/10" />
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 20% 50%, rgba(56,101,248,0.15) 0%, transparent 50%), radial-gradient(circle at 80% 50%, rgba(146,56,248,0.1) 0%, transparent 50%)",
+          }}
+        />
+      </div>
 
-            <motion.div className="relative z-10 text-center px-4" style={{ opacity }}>
+      <div className="relative z-10 text-center px-4">
+        <h1 className="works-hero-rise text-5xl font-extrabold tracking-tight md:text-7xl">
+          {t("title_start")}{" "}
+          <span className="gradient-text">{t("highlight")}</span>
+        </h1>
+        <p className="works-hero-rise mt-4 text-base text-muted-foreground max-w-xl mx-auto">
+          {t("description")}
+        </p>
+      </div>
 
-                <motion.h1
-                    className="text-5xl font-extrabold tracking-tight md:text-7xl"
-                    initial={{ opacity: 0, y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.1 }}
-                >
-                    {t("title_start")}{" "}
-                    <span
-                        style={{
-                            background: "linear-gradient(135deg, var(--primary), var(--accent))",
-                            WebkitBackgroundClip: "text",
-                            WebkitTextFillColor: "transparent",
-                            backgroundClip: "text",
-                        }}
-                    >
-                        {t("highlight")}
-                    </span>
-                </motion.h1>
-                <motion.p
-                    className="mt-4 text-base text-muted-foreground max-w-xl mx-auto"
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.2 }}
-                >
-                    {t("description")}
-                </motion.p>
-            </motion.div>
-        </div>
-    );
+      <style jsx>{`
+        .works-hero-rise {
+          animation: dc-works-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        @keyframes dc-works-rise {
+          from {
+            transform: translate3d(0, 12px, 0);
+          }
+          to {
+            transform: translate3d(0, 0, 0);
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .works-hero-rise {
+            animation: none !important;
+          }
+        }
+      `}</style>
+    </div>
+  );
 }

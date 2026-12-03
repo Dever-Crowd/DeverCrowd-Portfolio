@@ -12,7 +12,13 @@ const OurStack = () => {
             id="our-stack"
             className="relative min-h-screen flex w-full flex-col items-center justify-center py-16 px-4 sm:px-16 gap-6 overflow-hidden"
         >
-            <div className="absolute top-1 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[50%] h-96 rounded-full bg-white/5 blur-3xl opacity-90 pointer-events-none z-0" />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[70%] h-96 z-0"
+                style={{
+                    background: "radial-gradient(ellipse 60% 60% at 50% 0%, rgba(255,255,255,0.05), transparent 70%)",
+                }}
+            />
             <H1>{t("title")}</H1>
             <P variant="muted" className="max-w-2xl text-center mb-2">
                 {t("description")}

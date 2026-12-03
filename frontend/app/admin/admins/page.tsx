@@ -196,7 +196,11 @@ export default function AdminAdminsPage() {
       email: editForm.email.trim(),
       pic: editForm.pic ?? null,
     };
-    if (canChangeRoles && editingAdmin._id !== currentAdminId && editForm.role) {
+    if (
+      canChangeRoles &&
+      editingAdmin._id !== currentAdminId &&
+      editForm.role
+    ) {
       payload.role = editForm.role;
     }
     if (editForm.password) {
@@ -421,20 +425,7 @@ export default function AdminAdminsPage() {
                 placeholder="john@devercrowd.com"
               />
             </div>
-            <div className="space-y-2">
-              <Label>New Password (optional)</Label>
-              <Input
-                type="password"
-                value={editForm.password || ""}
-                onChange={(e) =>
-                  setEditForm((p) => ({ ...p, password: e.target.value }))
-                }
-                placeholder="Leave blank to keep current"
-              />
-              <p className="text-xs text-muted-foreground">
-                Uppercase, lowercase, number & special char
-              </p>
-            </div>
+
             {canChangeRoles && editingAdmin?._id !== currentAdminId && (
               <div className="space-y-2">
                 <Label>Role</Label>

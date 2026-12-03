@@ -58,7 +58,7 @@ export type UpdatePlanBody = Partial<CreatePlanBody>;
 export const pricingKeys = {
     all: ["pricing"] as const,
     adminAll: ["pricing", "admin", "all"] as const,
-    public: ["pricing", "public"] as const,
+    public: (locale = "en") => ["pricing", "public", locale] as const,
 };
 
 // ─── Response shapes ───────────────────────────────────────────────────────────
@@ -101,9 +101,9 @@ export function useAdminPricingPlans() {
 }
 
 // ─── Public: fetch only active plans ──────────────────────────────────────────
-export function usePublicPricingPlans() {
+export function usePublicPricingPlans(locale = "en") {
     return useQuery({
-        queryKey: pricingKeys.public,
+        queryKey: pricingKeys.public(locale),
         queryFn: async () => {
             const res = await get<PlansResponse>("/api/pricing");
 
@@ -111,7 +111,41 @@ export function usePublicPricingPlans() {
                 throw new Error(res.message || "Could not load pricing plans");
             }
 
-            return res.data?.plans ?? [];
+            const plans = res.data?.plans ?? [];
+            if (locale !== "ar" || plans.length === 0) {
+                return plans;
+            }
+
+            const textsToTranslate = plans.flatMap((plan) => [
+                plan.title,
+                plan.description,
+                ...plan.features,
+            ]).filter(Boolean);
+
+            if (textsToTranslate.length === 0) {
+                return plans;
+            }
+
+            try {
+                const trRes = await fetch("/api/translate", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ texts: textsToTranslate, target: "ar" }),
+                });
+
+                if (!trRes.ok) return plans;
+                const trData = (await trRes.json()) as { translations?: Record<string, string> };
+                const map = trData.translations ?? {};
+
+                return plans.map((plan) => ({
+                    ...plan,
+                    title: map[plan.title] ?? plan.title,
+                    description: map[plan.description] ?? plan.description,
+                    features: plan.features.map((f) => map[f] ?? f),
+                }));
+            } catch {
+                return plans;
+            }
         },
         staleTime: 1000 * 60 * 5, // 5 min cache for public page
     });
@@ -138,7 +172,7 @@ export function useCreatePricingPlan() {
         onSuccess: () => {
             toast.success("Plan created successfully");
             queryClient.invalidateQueries({ queryKey: pricingKeys.adminAll });
-            queryClient.invalidateQueries({ queryKey: pricingKeys.public });
+            queryClient.invalidateQueries({ queryKey: ["pricing", "public"] });
         },
         onError: (error: Error) => {
             toast.error(error.message || "Create failed");
@@ -167,7 +201,7 @@ export function useUpdatePricingPlan() {
         onSuccess: () => {
             toast.success("Plan updated successfully");
             queryClient.invalidateQueries({ queryKey: pricingKeys.adminAll });
-            queryClient.invalidateQueries({ queryKey: pricingKeys.public });
+            queryClient.invalidateQueries({ queryKey: ["pricing", "public"] });
         },
         onError: (error: Error) => {
             toast.error(error.message || "Update failed");
@@ -196,7 +230,7 @@ export function useDeletePricingPlan() {
         onSuccess: () => {
             toast.success("Plan deleted");
             queryClient.invalidateQueries({ queryKey: pricingKeys.adminAll });
-            queryClient.invalidateQueries({ queryKey: pricingKeys.public });
+            queryClient.invalidateQueries({ queryKey: ["pricing", "public"] });
         },
         onError: (error: Error) => {
             toast.error(error.message || "Delete failed");
